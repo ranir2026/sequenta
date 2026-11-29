@@ -40,6 +40,22 @@ npm run dev
 
 Create a production build with `npm run build`, check code quality with `npm run lint`, and run the tests with `npm test`.
 
+### Lighthouse
+
+Where it stood on 2026-11-29 (Lighthouse 13, the middle of three runs). "App" is a build without Supabase settings, which opens straight into the app with the starter examples; that's the only way Lighthouse can see past sign-in.
+
+| Screen | Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|---|
+| Sign-in, phone | 94 | 95 | 100 | 100 |
+| Sign-in, computer | 100 | 95 | 100 | 100 |
+| App, phone | 93 | 95 | 100 | 100 |
+| App, computer | 100 | 96 | 100 | 100 |
+
+- **Accessibility** loses points only for color contrast: gray text on light gray, light-gray text on white, category chips in their own pale color, and white text on the orange Add button.
+- **Performance on a phone** is held back by how long the first screen takes to appear, about 3.1 s against Lighthouse's 2.5 s goal. Two changes would cut it: draw only the layout in use (App draws the phone and computer layouts and hides one with CSS), and let the sign-in screen load without the rest of the app.
+
+To check it yourself, run `npm run build` and `npm run preview`, then open Chrome DevTools, Lighthouse, on http://localhost:4173. Preview doesn't compress files the way GitHub Pages does, so performance reads a little lower there. https://pagespeed.web.dev runs it on the live site, but sees only the sign-in screen.
+
 ## Canvas import
 
 Signed-in users can connect Canvas from the Canvas card in the right column (Profile on mobile). It was first tested at `/TodoApp/admin/` on github.io (the repo's old name; now `sequenta.me/admin/`); the build still copies the page there so old links keep working, but that copy is now the same as the main page.

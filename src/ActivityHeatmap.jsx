@@ -1,9 +1,13 @@
+import { useMemo } from "react";
 import { completionTimestamps } from "./occurrences";
 
 const WEEKS = 13;
+// Made once: setting up a formatter is the slow part of formatting a date, and the grid has 91 of them
+const DAY_TITLE = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 
+// "2026-11-29", in local time
 function toDateKey(d) {
-  return d.toLocaleDateString("en-CA");
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 function levelClass(count) {
@@ -14,9 +18,10 @@ function levelClass(count) {
   return "bg-todo-700";
 }
 
-export default function ActivityHeatmap({ todos }) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+// Tasks finished per day, and the last 13 weeks as columns of days
+function heatmap(todos, todayKey) {
+  const [year, month, day] = todayKey.split("-").map(Number);
+  const today = new Date(year, month - 1, day);
 
   const countsByDay = {};
   for (const t of todos) {
@@ -41,6 +46,13 @@ export default function ActivityHeatmap({ todos }) {
     }
     weeks.push(days);
   }
+  return { today, countsByDay, weeks };
+}
+
+export default function ActivityHeatmap({ todos }) {
+  // The app re-renders often (syncing, the clock): only new tasks or a new day change the grid
+  const todayKey = toDateKey(new Date());
+  const { today, countsByDay, weeks } = useMemo(() => heatmap(todos, todayKey), [todos, todayKey]);
 
   return (
     <div className="activity-heatmap rounded-card border border-slate-200 bg-white p-3 shadow-sm">
@@ -54,7 +66,7 @@ export default function ActivityHeatmap({ todos }) {
               const key = toDateKey(date);
               const isFuture = date > today;
               const count = countsByDay[key] || 0;
-              return <div key={weekIndex} title={`${date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}: ${count} completed`} className={`heatmap-mobile-cell ${isFuture ? "heatmap-future" : levelClass(count)}`} />;
+              return <div key={weekIndex} title={`${DAY_TITLE.format(date)}: ${count} completed`} className={`heatmap-mobile-cell ${isFuture ? "heatmap-future" : levelClass(count)}`} />;
             })}
           </div>
         ))}

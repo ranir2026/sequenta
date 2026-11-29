@@ -6,9 +6,6 @@ import StatsBar from "./StatsBar";
 import AddTodoForm from "./AddTodoForm";
 import TodoItem, { MilestoneCard } from "./TodoItem";
 import CalendarView from "./CalendarView";
-import CommandPalette from "./CommandPalette";
-import EditItemModal from "./EditItemModal";
-import QuickAddModal from "./QuickAddModal";
 import ActivityHeatmap from "./ActivityHeatmap";
 import SegmentedControl from "./SegmentedControl";
 import { useGlobalKeybinds } from "./useGlobalKeybinds";
@@ -17,14 +14,12 @@ import { currentOccurrence, isDueSoon, isOccurrenceCompleted, isOverdue, isRepea
 import { isSupabaseConfigured, supabase } from "./supabase";
 import { useSyncedData } from "./useSyncedData";
 import { useSignOut } from "./useSignOut";
+import { deferred } from "./deferred";
 import SignOutNotice from "./SignOutNotice";
 import AuthScreen from "./AuthScreen";
 import EmailConfirmedScreen from "./EmailConfirmedScreen";
 import LoadingScreen from "./LoadingScreen";
-import QuickLinkModal from "./QuickLinkModal";
-import MobileAddSheet from "./MobileAddSheet";
 import Collapsible, { Chevron } from "./Collapsible";
-import PlannerModal from "./PlannerModal";
 import TodayPanel from "./TodayPanel";
 import { withMilestoneStatus } from "./milestones";
 import { checkOffProject, doneProjectDates, forgetDeleted, hasExpiredDeleted, isProjectDone, markProjectDone, moveToDeleted, openProjectTasks, putBackDeleted, restoreDeleted, restoredTodos, withoutExpiredDeleted } from "./projects";
@@ -41,9 +36,6 @@ import { CanvasCard, CanvasCoursesNotice, CanvasLinkNotice, CanvasMobilePanel } 
 import { CanvasActionsContext } from "./canvasStatus";
 import { useCanvasSync } from "./useCanvasSync";
 import GettingStarted from "./GettingStarted";
-import FeatureGuide from "./FeatureGuide";
-import ShortcutsSheet from "./ShortcutsSheet";
-import PrivacyDialog from "./PrivacyDialog";
 import WhatsNew from "./WhatsNew";
 import Tip from "./Tip";
 import NewPasswordScreen from "./NewPasswordScreen";
@@ -69,6 +61,18 @@ const QUICK_ADD_TIP = "Words like fri, 3pm, urgent and @Category become the chip
 // Only the admin page offers Canvas import, so everyone else never downloads it
 const CanvasConnectModal = lazy(() => import("./CanvasConnectModal"));
 const CanvasSettingsModal = lazy(() => import("./CanvasSettingsModal"));
+// Not on screen when the app starts, so they download after it appears (see deferred.js). The planner
+// brings the timeline and day planner with it, the biggest parts of the app.
+const isOpen = (props) => props.open;
+const PlannerModal = deferred(() => import("./PlannerModal"), isOpen);
+const EditItemModal = deferred(() => import("./EditItemModal"), (props) => props.item);
+const QuickAddModal = deferred(() => import("./QuickAddModal"), isOpen);
+const MobileAddSheet = deferred(() => import("./MobileAddSheet"), isOpen);
+const CommandPalette = deferred(() => import("./CommandPalette"), isOpen);
+const QuickLinkModal = deferred(() => import("./QuickLinkModal"), isOpen);
+const ShortcutsSheet = deferred(() => import("./ShortcutsSheet"), isOpen);
+const FeatureGuide = deferred(() => import("./FeatureGuide"), isOpen);
+const PrivacyDialog = deferred(() => import("./PrivacyDialog"), isOpen);
 
 const plural = (count, word, many = `${word}s`) => `${count} ${count === 1 ? word : many}`;
 

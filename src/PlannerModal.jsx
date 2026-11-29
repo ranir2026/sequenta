@@ -21,8 +21,9 @@ const isTyping = (target) => target.tagName === "INPUT" || target.tagName === "T
 export default function PlannerModal({ open, tabRequest, suspended, onClose, keymap, todos, courses, courseMap, planner, updatePlanner, onToggleTodo, onAddTodo, onUpdateTodo, onEdit, onDeleteTodo, onDeleteProject, onCompleteProject, onRestoreProject, onForgetProject }) {
   const [tab, setTab] = useLocalStorage("plannerTab", "today");
   // Opened from somewhere that wants a particular tab (the dashboard's Today panel): switch during
-  // render so the planner never shows the other tab first
-  const [handledRequest, setHandledRequest] = useState(tabRequest);
+  // render so the planner never shows the other tab first. It starts from none handled, as the planner
+  // can first appear already open, with the request that opened it (see deferred.js).
+  const [handledRequest, setHandledRequest] = useState(null);
   if (tabRequest !== handledRequest) {
     setHandledRequest(tabRequest);
     if (tabRequest?.tab) setTab(tabRequest.tab);

@@ -178,11 +178,13 @@ export default function TodayPanel({ open, onToggle, shortcut, todos, courseMap,
           onClick={onToggle}
           aria-expanded={open}
           aria-controls="today-panel-body"
-          aria-label={label}
           title={shortcut ? `${label} (${comboLabel(shortcut)})` : label}
           className="today-tab absolute top-1/2 right-[calc(100%-1px)] flex -translate-y-1/2 flex-col items-center gap-1.5 rounded-l-xl border border-r-0 border-slate-200 bg-white py-2.5 pr-1.5 pl-2 text-slate-400 hover:text-slate-600"
         >
+          {/* Named by what it shows, "Sun 29", and then what it does, so someone using voice control can
+              say what they see */}
           <DayGlyph date={now} />
+          <span className="sr-only">, {open ? "hide" : "show"} today's plan</span>
           <ChevronLeftIcon className="today-tab-chevron h-3.5 w-3.5" />
         </button>
 
@@ -393,10 +395,12 @@ function AgendaRow({ row, current, past, flash, onToggle }) {
 }
 
 // A tiny tear-off calendar page with today's date, so the tab says what it opens
+// A little calendar page: the weekday over the date. The space between them isn't drawn (it's between
+// flex items), but it's read, so the tab's name is "Sun 29" and not "Sun29".
 function DayGlyph({ date }) {
   return (
-    <span aria-hidden="true" className="flex w-7 flex-col overflow-hidden rounded-md border border-slate-200 bg-white text-center leading-none">
-      <span className="bg-danger-500 py-[2px] text-[11px] font-semibold text-white">{date.toLocaleDateString(undefined, { weekday: "short" })}</span>
+    <span className="flex w-7 flex-col overflow-hidden rounded-md border border-slate-200 bg-white text-center leading-none">
+      <span className="bg-danger-500 py-[2px] text-[11px] font-semibold text-white">{date.toLocaleDateString(undefined, { weekday: "short" })}</span>{" "}
       <span className="py-[3px] text-xs font-semibold text-slate-800 tabular-nums">{date.getDate()}</span>
     </span>
   );

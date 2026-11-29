@@ -90,6 +90,7 @@ const AddTodoForm = forwardRef(function AddTodoForm({ courses, onAdd, collapsed 
       <select
         value={selectedCourseId}
         onChange={(e) => setCourseId(e.target.value)}
+        aria-label="Category"
         className="w-full rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-600 field-tint outline-none"
       >
         {courses.map((c) => (
@@ -144,6 +145,7 @@ const AddTodoForm = forwardRef(function AddTodoForm({ courses, onAdd, collapsed 
       <select
         value={repeat}
         onChange={(e) => setRepeat(e.target.value)}
+        aria-label="Repeat"
         className="w-full rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-600 field-tint outline-none"
       >
         {REPEAT_OPTIONS.map((o) => (

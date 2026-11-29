@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", system-ui, sans-serif;
+  /* Inter comes with the app (src/main.jsx), so the first screen doesn't wait on Google Fonts */
+  --font-sans: "Inter Variable", system-ui, sans-serif;
 
   /* UI type scale, in rem so it follows the browser's font size. Five steps:
      caption 11 · xs 12 (footnote) · subhead 13 · sm 14 (body) · base 16 (headline).

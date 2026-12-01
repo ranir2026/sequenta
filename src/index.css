@@ -593,6 +593,19 @@ button.press-tint:not(:disabled):active { background-color: rgb(15 23 42 / 0.05)
 .heatmap-mobile-row { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 3px; }
 .heatmap-mobile-cell { aspect-ratio: 1; width: 100%; min-width: 7px; border-radius: 3px; }
 .heatmap-future { background: transparent; }
+/* Nine shades, one for each task finished up to 9 or more: butter yellow through the app's orange
+   (5 and 6 are todo-500 and todo-600) to deep rust. Picked by hand rather than mixed, so the middle
+   stays saturated instead of turning tan. */
+.heat-0 { background: var(--color-slate-100); }
+.heat-1 { background: #feecc0; }
+.heat-2 { background: #fdd795; }
+.heat-3 { background: #fdbc6a; }
+.heat-4 { background: #fb9d40; }
+.heat-5 { background: var(--color-todo-500); }
+.heat-6 { background: var(--color-todo-600); }
+.heat-7 { background: #c8530a; }
+.heat-8 { background: #a33f0d; }
+.heat-9 { background: #7a2e0e; }
 .activity-heatmap { padding: 14px 16px; }
 .mobile-profile .rounded-card { border-radius: var(--mobile-radius-panel); }
 .heatmap-legend-cell { width: 10px; height: 10px; border-radius: 3px; }

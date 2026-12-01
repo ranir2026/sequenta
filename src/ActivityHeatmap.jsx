@@ -10,13 +10,13 @@ function toDateKey(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+// A shade for each task finished that day, up to 9 or more (heat-0 to heat-9 in index.css)
+const MAX_LEVEL = 9;
 function levelClass(count) {
-  if (count <= 0) return "bg-slate-100";
-  if (count === 1) return "bg-todo-200";
-  if (count === 2) return "bg-todo-400";
-  if (count === 3) return "bg-todo-600";
-  return "bg-todo-700";
+  return `heat-${Math.max(0, Math.min(count, MAX_LEVEL))}`;
 }
+// The legend samples the ramp rather than showing all nine
+const LEGEND_LEVELS = [0, 1, 3, 6, 9];
 
 // Tasks finished per day, and the last 13 weeks as columns of days
 function heatmap(todos, todayKey) {
@@ -73,10 +73,7 @@ export default function ActivityHeatmap({ todos }) {
       </div>
       <div className="mt-2 flex items-center justify-end gap-1 text-caption text-slate-400">
         <span>Less</span>
-        <div className="heatmap-legend-cell bg-slate-100" />
-        <div className="heatmap-legend-cell bg-todo-200" />
-        <div className="heatmap-legend-cell bg-todo-400" />
-        <div className="heatmap-legend-cell bg-todo-600" />
+        {LEGEND_LEVELS.map((level) => <div key={level} className={`heatmap-legend-cell ${levelClass(level)}`} />)}
         <span>More</span>
       </div>
     </div>

@@ -83,7 +83,36 @@ The feed link, course choices and imported assignments are stored only in the st
 
 1. Run the Canvas statements from `supabase-schema.sql` in the Supabase SQL editor: the `canvas` column and the `canvas_feed_requests` rate-limit table and `canvas_feed_allow()` function.
 2. Sign in to the Supabase CLI once: `npx supabase login`.
-3. Deploy: `npx supabase functions deploy canvas-feed --project-ref <your project ref>` (the ref is the subdomain of your Supabase URL). `supabase/config.toml` sets `verify_jwt = false` for it because the function checks the caller's sign-in itself, which works with both old and new Supabase signing keys.
-4. Optional: if the app is served from somewhere other than `https://sequenta.me`, `https://ranir2026.github.io` or localhost, set the allowed origins: `npx supabase secrets set ALLOWED_ORIGINS=https://your.site --project-ref <ref>`.
+3. Deploy: `npx supabase functions deploy canvas-feed --remote=your-project-ref --use-api --yes`, where the ref is the subdomain of your Supabase URL. `--use-api` bundles on Supabase's side, so Docker isn't needed. In Windows PowerShell, type `npx.cmd` for `npx`. `supabase/config.toml` sets `verify_jwt = false` for it because the function checks the caller's sign-in itself, which works with both old and new Supabase signing keys.
+4. Optional: if the app is served from somewhere other than `https://sequenta.me`, `https://ranir2026.github.io` or localhost, set the allowed origins: `npx supabase secrets set ALLOWED_ORIGINS=https://your.site --remote=your-project-ref`.
 
 The function needs no other secrets: it uses the `SUPABASE_URL` Supabase provides, and the app's own public key from the request. It accepts only `https` links shaped like `/feeds/calendars/*.ics` on public hostnames, never follows redirects, times out after 10 seconds, caps feeds at 3 MB, allows 30 fetches per user per 10 minutes, and returns error codes only, so the link never appears in responses or logs.
+
+## Security
+
+`npm test` (and so CI) runs two files of security checks. `supabase/functions/_shared/canvasFeedSecurity.test.js` attacks the `canvas-feed` function, the only server code sequenta runs. `src/security.test.js` checks the source and the SQL files, and fails on a tripwire when a change brings in something one of the attacks below needs, such as Microsoft sign-in or 2FA, with what to get right first. `supabase/security-checks.sql` runs the database checks on the live project from the SQL editor, with the expected result beside each. Run it after changing anything in the dashboard.
+
+How sequenta stands against each attack:
+
+- **HTTP/2 Rapid Reset.** sequenta runs no server of its own to flood. GitHub Pages serves the app and Supabase runs the database, Auth and the function, and their providers dealt with it when it came out in October 2023. The function allows 30 feed fetches per account per 10 minutes.
+- **Signing in with a 52-character username** (Okta's bug: bcrypt reads only 72 bytes, so a long username in front pushed the password past what it checked). Supabase hashes the password alone and turns away one over 72 bytes. Creating an account and choosing a new password now say so before sending, counting bytes, since an emoji takes four.
+- **A forged SAML login.** There's no SAML. `signInWithSSO` is tripwired.
+- **A spoofed Microsoft login (nOAuth).** There's no social or Microsoft sign-in. `signInWithOAuth` is tripwired, with the rule: know people by the provider's fixed user id, never by an email claim.
+- **2FA brute-forced with GraphQL aliases.** There's no 2FA, and the app uses only the REST API. GraphQL is tripwired, and check 6 in `security-checks.sql` makes sure `pg_graphql` is off.
+- **A replayed 2FA code.** There's no 2FA (`.mfa` is tripwired). The confirmation and reset links are Supabase's: each works once and expires (Authentication, Sign In / Providers, Email, "Email OTP Expiration").
+- **A regex.** Every pattern the function runs over feed text takes time in proportion to its length, and a test gives each one 200 KB of its worst input. One didn't: 200 KB of spaces in a description took 13 seconds (now milliseconds), which would have stopped sync for everyone in that course. The feed link is checked by parsing the URL, not by matching its text, and tests try the usual ways of making a link name one server and fetch another.
+- **A JWT signed with the public key.** Nothing in sequenta reads a token. The function asks Supabase Auth whose it is. Tests send forged tokens (HS256 and `alg: none`), and JWT libraries fail the source check.
+- **Request smuggling past a proxy.** There's no proxy of ours. The function sends Canvas a new GET of the link in its standard form, with two fixed headers and nothing from the request, and a test holds it to that.
+- **Cache poisoning with a header.** GitHub Pages serves fixed files. Every function response varies by Origin, is `no-store`, and repeats no request header, tested with the usual unkeyed headers.
+- **A spoofed IP header.** Nothing reads one: the rate limit counts per account. Tested, and IP headers fail the source check.
+- **Reading past RLS with a view.** There are no views. The tests fail on a view in the SQL files without `security_invoker`, a table without RLS, a policy not tied to `auth.uid()`, a security definer function without a fixed `search_path` or with arguments, and a function anon can call. `security-checks.sql` looks for the same on the live database.
+- **Predicting Math.random tokens.** Ids come from `crypto.randomUUID()` and every secret from Supabase. `Math.random` fails the source check.
+- **Guessing a token by timing.** sequenta compares no secrets; Supabase Auth does. Reading a secret into the function fails the source check, with the rule to compare in constant time.
+- **A padding oracle on cookies.** There are no cookies (supabase-js keeps the session in browser storage) and nothing encrypted with CBC. Both are tripwired.
+- **Prototype pollution into RCE.** The only server code is the function, which merges no objects. A test sends `__proto__` and `constructor` in a feed and in a request body.
+- **Template injection.** There are no server templates. React escapes text from tasks, notes and feeds, and HTML or code built from strings fails the source check. The email templates use only the address and Supabase's link, no user metadata.
+- **XXE file read.** No XML anywhere (iCalendar isn't XML). An XML parser in the source or `package.json` fails the tests.
+- **WebSocket hijacking.** Realtime's socket signs in with the token in its join message, not a cookie, so another site can't open it as the user, and it checks RLS. A test requires every subscription to filter to the user's own row. Broadcast, presence and a WebSocket of our own are tripwired.
+- **A username cloned in Unicode.** There are no usernames, and no screen shows one account's email or name to another, so there's no one to impersonate.
+
+Three settings only the dashboard has, to check once: Authentication, URL Configuration lists only `https://sequenta.me/` (and localhost for development) with no wildcards, so a sign-in link can't be sent somewhere else; Sign In / Providers has only Email turned on; and Advisors, Security Advisor shows no errors.

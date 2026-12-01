@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import BrandMark from "./BrandMark";
 import { FIELD, MIN_PASSWORD, PRIMARY, SECONDARY, Spinner, describeError } from "./AuthScreen";
+import { TOO_LONG_TEXT, passwordTooLong } from "./passwordRules";
 import { supabase } from "./supabase";
 
 // Where a password reset link lands: the link has already signed the person in, so this only asks
@@ -16,7 +17,7 @@ export default function NewPasswordScreen({ email, onDone }) {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  const problem = !attempted ? null : !password ? "Choose a password." : password.length < MIN_PASSWORD ? `Use at least ${MIN_PASSWORD} characters.` : null;
+  const problem = !attempted ? null : !password ? "Choose a password." : password.length < MIN_PASSWORD ? `Use at least ${MIN_PASSWORD} characters.` : passwordTooLong(password) ? TOO_LONG_TEXT : null;
 
   useEffect(() => {
     if (window.matchMedia?.("(min-width: 768px)").matches) fieldRef.current?.focus();
@@ -26,7 +27,7 @@ export default function NewPasswordScreen({ email, onDone }) {
     event.preventDefault();
     if (busy) return;
     setAttempted(true);
-    if (!password || password.length < MIN_PASSWORD) {
+    if (!password || password.length < MIN_PASSWORD || passwordTooLong(password)) {
       fieldRef.current?.focus();
       return;
     }

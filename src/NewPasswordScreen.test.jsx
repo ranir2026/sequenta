@@ -28,6 +28,9 @@ describe("NewPasswordScreen", () => {
     expect(screen.getByText("Choose a password.")).toBeTruthy();
     typePassword("abc");
     expect(screen.getByText("Use at least 6 characters.")).toBeTruthy();
+    typePassword("é".repeat(37)); // 74 bytes
+    save();
+    expect(screen.getByText(/Use at most 72 characters/)).toBeTruthy();
     expect(auth.updateUser).not.toHaveBeenCalled();
   });
 

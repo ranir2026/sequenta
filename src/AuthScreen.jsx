@@ -3,6 +3,7 @@ import BrandMark from "./BrandMark";
 import LandingPreview from "./LandingPreview";
 import SegmentedControl from "./SegmentedControl";
 import { passwordResetEnabled } from "./authEmails";
+import { TOO_LONG_TEXT, passwordTooLong } from "./passwordRules";
 import { supabase } from "./supabase";
 
 const MODES = [{ id: "sign-in", label: "Sign in" }, { id: "sign-up", label: "Create account" }];
@@ -24,6 +25,7 @@ export function describeError(error) {
   if (/email not confirmed/i.test(message)) return { text: "Confirm your email first. The link is in the email we sent when you signed up.", action: "resend" };
   if (/already registered|already exists/i.test(message)) return { text: "There's already an account with this email.", action: "sign-in" };
   if (/should be different|same password/i.test(message)) return { text: "That's your current password. Choose a different one." };
+  if (/password.*(longer than|too long|exceeds)/i.test(message)) return { text: TOO_LONG_TEXT };
   if (/weak password|at least \d+ characters/i.test(message)) return { text: `Choose a longer password, at least ${MIN_PASSWORD} characters.` };
   if (/session missing|session_not_found|expired/i.test(message)) {
     return passwordResetEnabled() ? { text: "This link has expired. Ask for a new one from Sign in.", action: "reset" } : { text: "This link has expired or was already used." };
@@ -38,6 +40,7 @@ function fieldErrors(mode, email, password) {
   else if (!EMAIL_PATTERN.test(email.trim())) errors.email = "Check the email address. It looks incomplete.";
   if (!password) errors.password = mode === "sign-up" ? "Choose a password." : "Enter your password.";
   else if (mode === "sign-up" && password.length < MIN_PASSWORD) errors.password = `Use at least ${MIN_PASSWORD} characters.`;
+  else if (mode === "sign-up" && passwordTooLong(password)) errors.password = TOO_LONG_TEXT;
   return errors;
 }
 

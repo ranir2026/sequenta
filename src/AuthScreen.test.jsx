@@ -81,6 +81,30 @@ describe("Create account", () => {
     expect(screen.getByLabelText("Email").value).toBe("sam@example.com");
   });
 
+  it("stops a password past bcrypt's 72 bytes before sending it, counting bytes rather than letters", async () => {
+    auth.signUp.mockResolvedValue({ data: { user: { identities: [{}] }, session: null }, error: null });
+    render(<AuthScreen />);
+    fireEvent.click(screen.getByRole("radio", { name: "Create account" }));
+    // 19 emoji are 19 characters but 76 bytes
+    fill("sam@example.com", "🔑".repeat(19));
+    submit("Create account");
+    expect(screen.getByText(/Use at most 72 characters/)).toBeTruthy();
+    fill("sam@example.com", "a".repeat(73));
+    expect(screen.getByText(/Use at most 72 characters/)).toBeTruthy();
+    expect(auth.signUp).not.toHaveBeenCalled();
+    fill("sam@example.com", "a".repeat(72));
+    submit("Create account");
+    expect(await screen.findByText("Check your email")).toBeTruthy();
+  });
+
+  it("puts Supabase turning away a long password plainly", async () => {
+    auth.signInWithPassword.mockResolvedValue({ data: {}, error: { message: "Password cannot be longer than 72 characters" } });
+    render(<AuthScreen />);
+    fill("sam@example.com", "a".repeat(80));
+    submit("Sign in");
+    expect((await screen.findByRole("alert")).textContent).toContain("Use at most 72 characters");
+  });
+
   it("points an address that already has an account to signing in", async () => {
     auth.signUp.mockResolvedValue({ data: { user: { identities: [] }, session: null }, error: null });
     render(<AuthScreen />);

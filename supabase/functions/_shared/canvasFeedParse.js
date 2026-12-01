@@ -73,11 +73,17 @@ function splitTitle(summary, { takesCourseLabel, isOverride }) {
   return { title: title.slice(0, MAX_TITLE), courseLabel };
 }
 
+// Feed text is untrusted, so every pattern run over it must take time in proportion to its length.
+// Trailing spaces come off line by line: /[ \t]+\n/ retried a run of spaces from each of its
+// characters: 40 KB of spaces took half a second, 80 KB about two (an Edge Function's CPU limit).
 function cleanDescription(value) {
   const cleaned = text(value)
+    .slice(0, MAX_DESCRIPTION * 16)
     .replace(/\r\n?/g, "\n")
     .replace(/ /g, " ")
-    .replace(/[ \t]+\n/g, "\n")
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   if (!cleaned) return null;

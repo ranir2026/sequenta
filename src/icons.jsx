@@ -48,3 +48,19 @@ export function ExternalLinkIcon({ className = "h-4 w-4" }) {
 export function TrashIcon({ className = "h-4 w-4" }) {
   return <Icon className={className}><path d="M3 4.5h10M6.25 4.5V3.25h3.5V4.5M4.5 4.5l.6 8.25h5.8l.6-8.25M6.75 7v3.5M9.25 7v3.5" /></Icon>;
 }
+
+export function BookIcon({ className = "h-4 w-4" }) {
+  return <Icon className={className}><path d="M8 4.5C6.75 3.6 5 3.25 2.75 3.25v8.5c2.25 0 4 .35 5.25 1.25 1.25-.9 3-1.25 5.25-1.25v-8.5C11 3.25 9.25 3.6 8 4.5zM8 4.5V13" /></Icon>;
+}
+
+export function KeyboardIcon({ className = "h-4 w-4" }) {
+  return <Icon className={className}><rect x="1.75" y="4" width="12.5" height="8" rx="1.5" /><path d="M4.5 6.75h.01M6.85 6.75h.01M9.15 6.75h.01M11.5 6.75h.01M5.5 9.4h5" /></Icon>;
+}
+
+export function ShieldIcon({ className = "h-4 w-4" }) {
+  return <Icon className={className}><path d="M8 2.25l4.75 1.9v3.6c0 2.85-1.95 5.1-4.75 6-2.8-.9-4.75-3.15-4.75-6v-3.6L8 2.25z" /></Icon>;
+}
+
+export function SignOutIcon({ className = "h-4 w-4" }) {
+  return <Icon className={className}><path d="M6.5 3H4.25A1.25 1.25 0 0 0 3 4.25v7.5A1.25 1.25 0 0 0 4.25 13H6.5M10 5l3 3-3 3M13 8H6.75" /></Icon>;
+}

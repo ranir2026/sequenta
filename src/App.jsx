@@ -16,6 +16,7 @@ import { useSyncedData } from "./useSyncedData";
 import { useSignOut } from "./useSignOut";
 import { deferred } from "./deferred";
 import SignOutNotice from "./SignOutNotice";
+import { AccountCard, HelpButtons } from "./SideFooters";
 import AuthScreen from "./AuthScreen";
 import EmailConfirmedScreen from "./EmailConfirmedScreen";
 import LoadingScreen from "./LoadingScreen";
@@ -1270,22 +1271,7 @@ export default function App() {
 
         {/* Help lives with the rest of the app's chrome rather than floating over content: what the app
             does, and its keys (seen and changed in one place) */}
-        <div className="mt-auto flex shrink-0 items-center gap-1">
-          <button
-            onClick={() => setGuideOpen("desktop")}
-            className="press-tint flex-1 rounded-lg px-2 py-1.5 text-left text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
-          >
-            User Guide
-          </button>
-          <button
-            onClick={openShortcuts}
-            title="See or change the keybinds"
-            className="press-tint flex shrink-0 items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
-          >
-            Keybinds
-            <span className="rounded bg-slate-900/5 px-1.5 py-0.5 font-mono">{comboLabel(resolvedKeymap.showShortcuts)}</span>
-          </button>
-        </div>
+        <HelpButtons onOpenGuide={() => setGuideOpen("desktop")} onOpenKeybinds={openShortcuts} keybindsKey={comboLabel(resolvedKeymap.showShortcuts)} />
       </aside>
 
       <main ref={taskListRef} className="@container flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -1438,13 +1424,7 @@ export default function App() {
         {session && (
           <div className="mt-auto shrink-0 space-y-2">
             {signOutFlow.status === "unsaved" && <SignOutNotice className="text-xs" onRetry={signOutFlow.signOut} onSignOutAnyway={signOutFlow.signOutAnyway} />}
-            <div className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-500">
-              <div className="flex items-center justify-between gap-2">
-                <span className="min-w-0"><span className="block truncate" title={session.user.email}>{session.user.email}</span><span className="block text-caption text-slate-400">{syncStatus}</span></span>
-                <button type="button" onClick={signOutFlow.signOut} aria-disabled={signOutFlow.status === "saving"} className="shrink-0 font-medium text-course-600 hover:text-course-700 aria-disabled:opacity-60">{signOutFlow.status === "saving" ? "Signing out…" : "Sign out"}</button>
-              </div>
-              <button type="button" onClick={() => setPrivacyOpen("desktop")} className="mt-1.5 border-t border-slate-100 pt-1.5 w-full text-left text-caption text-slate-400 hover:text-slate-600">Privacy and your data</button>
-            </div>
+            <AccountCard email={session.user.email} syncStatus={syncStatus} signingOut={signOutFlow.status === "saving"} onSignOut={signOutFlow.signOut} onOpenPrivacy={() => setPrivacyOpen("desktop")} />
           </div>
         )}
       </aside>

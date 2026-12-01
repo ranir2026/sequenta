@@ -188,6 +188,28 @@ button.press-tint:not(:disabled):active { background-color: rgb(15 23 42 / 0.05)
 .row-action:disabled { opacity: 0 !important; pointer-events: none; }
 @media (hover: none) { .row-action { opacity: 1; } }
 
+/* The side columns' footer rows (src/SideFooters.jsx). Separators start at the label, past the
+   icon (px-3 + a 14px icon + gap-2), as in a grouped list in Settings, and the › nudges toward the
+   sheet it opens. */
+.side-list > li + li > .side-row { position: relative; }
+.side-list > li + li > .side-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: calc(var(--spacing) * 5 + 0.875rem);
+  border-top: 1px solid var(--color-slate-100);
+  transition: opacity 150ms ease;
+}
+/* A highlighted row has no lines across it */
+.side-list > li:hover > .side-row::before,
+.side-list > li:hover + li > .side-row::before,
+.side-list > li:has(> .side-row:focus-visible) > .side-row::before,
+.side-list > li:has(> .side-row:focus-visible) + li > .side-row::before { opacity: 0; }
+.side-row-chevron { transition: translate 200ms var(--ease-out), color 150ms ease; }
+.side-row:hover .side-row-chevron { translate: 2px 0; color: var(--color-slate-400); }
+@media (prefers-reduced-motion: reduce) { .side-row:hover .side-row-chevron { translate: none; } }
+
 /* Filter menu grows out of its button */
 .menu-pop { animation: timeline-tip-in 160ms var(--ease-out) both; transform-origin: top right; }
 .menu-leave { animation: menu-out 120ms cubic-bezier(0.4, 0, 1, 1) both; transform-origin: top right; pointer-events: none; }

@@ -349,10 +349,12 @@ export default function AuthScreen({ notice = null }) {
   );
 
   return (
-    <main className="auth-screen min-h-dvh">
-      {/* Anchored a little above center rather than centered, so a message appearing in the card
-          grows it downward instead of moving everything */}
-      <div className="mx-auto grid w-full max-w-5xl items-start gap-10 px-4 pt-[max(3rem,9vh)] pb-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-16 lg:px-10 lg:pt-[max(4rem,13vh)]">
+    <main className="auth-screen flex min-h-dvh flex-col">
+      {/* On a computer the left column, the taller one, sits in the middle of the screen, and the card
+          lines up with the headline at the top of its own column, so a message appearing in the card
+          grows it downward instead of moving everything. On a phone the page starts a little below
+          the top for the same reason. */}
+      <div className="mx-auto grid w-full max-w-5xl items-start gap-10 px-4 pt-[max(3rem,9vh)] pb-12 sm:px-6 lg:my-auto lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-16 lg:px-10 lg:py-12">
         <section className="auth-rise text-center lg:text-left">
           <div className="flex items-center justify-center gap-3 lg:justify-start">
             <BrandMark size={44} />
@@ -372,7 +374,7 @@ export default function AuthScreen({ notice = null }) {
           {resetting ? (resetSentTo ? resetSent : resetForm) : sentTo ? checkEmail : form}
         </section>
       </div>
-      <footer className="mx-auto w-full max-w-5xl px-4 pb-8 sm:px-6 lg:px-10">
+      <footer className="mx-auto mt-auto w-full max-w-5xl px-4 pb-8 sm:px-6 lg:mt-0 lg:px-10">
         <nav aria-label="Policies and contact" className="flex flex-wrap justify-center gap-1 text-[13px] lg:justify-start">
           {LEGAL_LINKS.map((link) => (
             <a key={link.id} href={link.href} className={`rounded-md px-2 py-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 ${FOCUS}`}>{link.label}</a>

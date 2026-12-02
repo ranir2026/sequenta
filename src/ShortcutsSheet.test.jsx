@@ -16,7 +16,7 @@ describe("ShortcutsSheet", () => {
   it("changes a key in place: click it, press the new one", () => {
     render(<Sheet />);
     fireEvent.click(screen.getByRole("button", { name: "Open quick add: N. Change" }));
-    fireEvent.keyDown(screen.getByRole("button", { name: /Press the new key for Open quick add/ }), { key: "q" });
+    fireEvent.keyDown(screen.getByRole("button", { name: /Press a key for Open quick add/ }), { key: "q" });
     expect(screen.getByRole("button", { name: "Open quick add: Q. Change" })).toBeTruthy();
     // Changed from the default, so it can go back
     fireEvent.click(screen.getByRole("button", { name: "Reset all to default" }));
@@ -28,7 +28,7 @@ describe("ShortcutsSheet", () => {
     const onClose = vi.fn();
     render(<Sheet onClose={onClose} />);
     fireEvent.click(screen.getByRole("button", { name: "Open quick add: N. Change" }));
-    fireEvent.keyDown(screen.getByRole("button", { name: /Press the new key/ }), { key: "Escape" });
+    fireEvent.keyDown(screen.getByRole("button", { name: /Press a key/ }), { key: "Escape" });
     expect(screen.getByRole("button", { name: "Open quick add: N. Change" })).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
   });

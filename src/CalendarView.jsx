@@ -28,7 +28,7 @@ function formatHour(hour) {
 }
 
 function chipClass(t) {
-  if (t.completed) return "bg-slate-100 text-slate-400 line-through";
+  if (t.completed) return "bg-slate-100 text-slate-500 line-through";
   return "";
 }
 
@@ -366,7 +366,7 @@ function MonthGrid({ compact, cells, todos, occByDay, courseMap, onEdit, onQuick
                 isToday ? "border-todo-400 bg-todo-50/40" : "border-slate-100"
               }`}
             >
-              <button onClick={() => setAddingKey(isAdding ? null : key)} className="month-quick-add absolute right-1.5 top-1 rounded px-1 text-xs text-slate-300 hover:text-todo-600" aria-label="Quick add">
+              <button onClick={() => setAddingKey(isAdding ? null : key)} className="month-quick-add absolute right-1.5 top-1 rounded px-1 text-xs text-slate-400 hover:text-todo-600" aria-label="Quick add">
                 +
               </button>
               <span className={`month-day-number absolute bottom-1 right-1.5 text-xs ${isToday ? "font-semibold text-todo-700" : "text-slate-500"}`}>{date.getDate()}</span>

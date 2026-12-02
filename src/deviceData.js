@@ -11,3 +11,18 @@ export function accountDataKey(name, { accountsEnabled, accountId }) {
   if (!accountsEnabled) return name;
   return accountId ? `${name}:${accountId}` : null;
 }
+
+// The names an account's data is kept under on this device
+export const ACCOUNT_KEYS = ["todos", "courses", "quickLinks", "planner", "prefs"];
+
+// Removes this device's copy of an account's data: when the person signs out, so a shared or
+// library computer doesn't keep their tasks, and when the account is deleted. Nothing is lost:
+// the next sign-in loads the cloud copy, as it always has.
+export function forgetAccountCopy(accountId, storage = globalThis.localStorage) {
+  if (!accountId) return;
+  try {
+    for (const name of ACCOUNT_KEYS) storage.removeItem(`${name}:${accountId}`);
+  } catch {
+    // Storage unavailable: nothing was kept here
+  }
+}

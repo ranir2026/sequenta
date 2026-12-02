@@ -107,7 +107,7 @@ const AddTodoForm = forwardRef(function AddTodoForm({ courses, onAdd, collapsed 
         />
         {type === "event" && (
           <>
-            <span className="text-xs text-slate-300">to</span>
+            <span className="text-xs text-slate-400">to</span>
             <input
               type="date"
               value={endDate}
@@ -126,7 +126,7 @@ const AddTodoForm = forwardRef(function AddTodoForm({ courses, onAdd, collapsed 
           title="Start time (optional)"
           className="w-full min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-600 field-tint outline-none"
         />
-        <span className="text-xs text-slate-300">to</span>
+        <span className="text-xs text-slate-400">to</span>
         <input
           type="time"
           value={endTime}
@@ -170,7 +170,7 @@ const AddTodoForm = forwardRef(function AddTodoForm({ courses, onAdd, collapsed 
         </button>
         <button
           type="submit"
-          className="flex-1 rounded-lg bg-todo-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-todo-600"
+          className="flex-1 rounded-lg bg-todo-500 px-4 py-2 text-sm font-semibold text-slate-900 transition-colors hover:bg-todo-600"
         >
           Add
         </button>

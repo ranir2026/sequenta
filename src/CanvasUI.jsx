@@ -306,7 +306,7 @@ export function CanvasCoursesNotice({ courses, onMatch, onDismiss, variant = "de
           <span className="block text-xs text-slate-500">{detail}</span>
         </span>
         <button type="button" onClick={onMatch} className="mobile-hit shrink-0 rounded-full bg-course-600 px-3.5 py-2 text-sm font-semibold text-white">Match</button>
-        <button type="button" onClick={onDismiss} className="mobile-hit -mr-1 shrink-0 px-1 text-lg leading-none text-slate-300" aria-label="Hide for now">×</button>
+        <button type="button" onClick={onDismiss} className="mobile-hit -mr-1 shrink-0 px-1 text-lg leading-none text-slate-400" aria-label="Hide for now">×</button>
       </div>
     );
   }

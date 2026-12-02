@@ -60,7 +60,7 @@ export default function StatsBar({ todos, dueFilter = null, onShowDue }) {
   );
 }
 
-function StatRow({ label, count, tone, zeroTone = "text-slate-300", active, onClick }) {
+function StatRow({ label, count, tone, zeroTone = "text-slate-400", active, onClick }) {
   const content = (
     <>
       <span className={`text-xs font-medium ${active ? "text-slate-800" : "text-slate-500"}`}>{label}</span>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { readableOnTint } from "./courseColors";
 import { extractLinks } from "./noteLinks";
 import { CloseIcon } from "./icons";
 import { parseQuickAdd, SUGGESTION_KEYWORDS } from "./quickAdd";
@@ -240,7 +241,7 @@ export default function QuickAddModal({ open, embedded = false, mode = "default"
         {preview && (
           <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
             <p className="text-sm font-medium text-slate-800">
-              {preview.title || <span className="text-slate-300">Untitled</span>}
+              {preview.title || <span className="text-slate-400">Untitled</span>}
             </p>
             {preview.description && <p className="mt-1 text-xs text-slate-500">{preview.description}</p>}
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -255,7 +256,7 @@ export default function QuickAddModal({ open, embedded = false, mode = "default"
               {previewCourse ? (
                 <span
                   className="rounded-full border px-2 py-1 text-xs font-medium"
-                  style={{ backgroundColor: `${previewCourse.color}1f`, borderColor: `${previewCourse.color}55`, color: previewCourse.color }}
+                  style={{ backgroundColor: `${previewCourse.color}1f`, borderColor: `${previewCourse.color}55`, color: readableOnTint(previewCourse.color, 0x1f / 255) }}
                 >
                   {planner ? `◆ ${previewCourse.name}` : `@${previewCourse.name}`}
                 </span>

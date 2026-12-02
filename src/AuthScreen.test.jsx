@@ -170,6 +170,28 @@ describe("Forgot password", () => {
   });
 });
 
+describe("Policies", () => {
+  it("says creating an account agrees to the Terms and Privacy Policy, with no box to tick", () => {
+    render(<AuthScreen />);
+    expect(screen.queryByText(/By creating an account/)).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Create account" }));
+    expect(screen.getByText(/By creating an account, you agree to the/)).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    // A new tab, so what's typed stays put, and screen readers are told
+    const terms = screen.getByRole("link", { name: "Terms (opens in a new tab)" });
+    expect(terms.getAttribute("href")).toBe("/terms/");
+    expect(terms.getAttribute("target")).toBe("_blank");
+    expect(screen.getByRole("link", { name: "Privacy Policy (opens in a new tab)" }).getAttribute("href")).toBe("/privacy/");
+  });
+
+  it("links the policies and a way to get in touch at the foot of the page", () => {
+    render(<AuthScreen />);
+    const footer = screen.getByRole("navigation", { name: "Policies and contact" });
+    const links = [...footer.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]);
+    expect(links).toEqual([["Privacy", "/privacy/"], ["Terms", "/terms/"], ["Cookies", "/cookies/"], ["Contact", "mailto:rahul.rani9218@gmail.com"]]);
+  });
+});
+
 describe("Notice", () => {
   it("shows a line at the top of the card, such as after an expired link", () => {
     render(<AuthScreen notice="That link has expired or was already used." />);

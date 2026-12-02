@@ -3,6 +3,7 @@ import BrandMark from "./BrandMark";
 import LandingPreview from "./LandingPreview";
 import SegmentedControl from "./SegmentedControl";
 import { passwordResetEnabled } from "./authEmails";
+import { LEGAL_LINKS, SUPPORT_EMAIL, legalHref } from "./legalLinks";
 import { TOO_LONG_TEXT, passwordTooLong } from "./passwordRules";
 import { supabase } from "./supabase";
 
@@ -42,6 +43,15 @@ function fieldErrors(mode, email, password) {
   else if (mode === "sign-up" && password.length < MIN_PASSWORD) errors.password = `Use at least ${MIN_PASSWORD} characters.`;
   else if (mode === "sign-up" && passwordTooLong(password)) errors.password = TOO_LONG_TEXT;
   return errors;
+}
+
+// A policy page from inside the form: a new tab, so what's typed so far stays put
+function PolicyLink({ id, children }) {
+  return (
+    <a href={legalHref(id)} target="_blank" rel="noopener" aria-label={`${children} (opens in a new tab)`} className="rounded font-medium text-slate-700 underline underline-offset-2 hover:text-slate-900">
+      {children}
+    </a>
+  );
 }
 
 export function Spinner() {
@@ -185,7 +195,7 @@ export default function AuthScreen({ notice = null }) {
       <SegmentedControl label="Sign in or create an account" options={MODES} value={mode} onChange={switchMode} className="grid w-full" segmentClassName="px-2 py-1.5 text-[13px] normal-case!" />
       <div key={mode} className="auth-swap mt-6">
         <h2 id={id("heading")} className="text-xl font-semibold text-slate-900">{signingUp ? "Create your account" : "Sign in"}</h2>
-        <p className="mt-1 text-sm text-slate-500">{signingUp ? "Your tasks stay in sync on every device you use." : "Sign in to pick up where you left off."}</p>
+        <p className="mt-1 text-sm text-slate-500">{signingUp ? "Your tasks stay in sync across your devices." : "Sign in to pick up where you left off."}</p>
       </div>
       <form onSubmit={submit} noValidate aria-labelledby={id("heading")} className="mt-5 space-y-4">
         <div>
@@ -248,6 +258,12 @@ export default function AuthScreen({ notice = null }) {
           {busy && <Spinner />}
           {busy ? (signingUp ? "Creating account…" : "Signing in…") : signingUp ? "Create account" : "Sign in"}
         </button>
+        {/* Agreeing is creating the account: a line beside the button, not another box to tick */}
+        {signingUp && (
+          <p className="text-center text-xs leading-relaxed text-slate-500">
+            By creating an account, you agree to the <PolicyLink id="terms">Terms</PolicyLink> and <PolicyLink id="privacy">Privacy Policy</PolicyLink>.
+          </p>
+        )}
       </form>
     </>
   );
@@ -346,7 +362,7 @@ export default function AuthScreen({ notice = null }) {
             Every deadline, in one calm list.
           </h1>
           <p className="mx-auto mt-3 max-w-sm text-[15px] leading-relaxed text-pretty text-slate-500 lg:mx-0 lg:mt-5 lg:max-w-md lg:text-base">
-            Tasks, day plans, timelines and a calendar, with your Canvas assignments brought in for you. Synced on every device.
+            Tasks, day plans, timelines and a calendar, with your Canvas assignments brought in for you. Synced across your devices.
           </p>
           <LandingPreview className="auth-rise mt-10 hidden max-w-md lg:block" style={{ "--rise-delay": "160ms" }} />
         </section>
@@ -356,6 +372,14 @@ export default function AuthScreen({ notice = null }) {
           {resetting ? (resetSentTo ? resetSent : resetForm) : sentTo ? checkEmail : form}
         </section>
       </div>
+      <footer className="mx-auto w-full max-w-5xl px-4 pb-8 sm:px-6 lg:px-10">
+        <nav aria-label="Policies and contact" className="flex flex-wrap justify-center gap-1 text-[13px] lg:justify-start">
+          {LEGAL_LINKS.map((link) => (
+            <a key={link.id} href={link.href} className={`rounded-md px-2 py-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 ${FOCUS}`}>{link.label}</a>
+          ))}
+          <a href={`mailto:${SUPPORT_EMAIL}`} className={`rounded-md px-2 py-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 ${FOCUS}`}>Contact</a>
+        </nav>
+      </footer>
     </main>
   );
 }

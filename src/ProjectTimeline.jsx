@@ -1246,7 +1246,7 @@ function RecentlyDeleted({ entries, open, onToggle, courseMap, onRestore, onForg
                   </button>
                 )}
                 {onForget && (
-                  <button type="button" onClick={() => onForget(entry)} className="-mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-300 hover:bg-slate-100 hover:text-danger-500" aria-label={`Delete ${project.name} for good`} title="Delete for good">
+                  <button type="button" onClick={() => onForget(entry)} className="-mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-danger-500" aria-label={`Delete ${project.name} for good`} title="Delete for good">
                     <CloseIcon className="h-3.5 w-3.5" />
                   </button>
                 )}

@@ -7,17 +7,20 @@ export const SIGN_OUT_SAVE_TIMEOUT_MS = 10000;
 // Signing out first saves the changes still on their way to the cloud: once signed out they can't
 // be saved, and the next sign-in loads the cloud copy. When they can't be saved (offline, say), it
 // stays signed in and leaves the choice to the person: try again, or sign out without them.
+// beforeSignOut runs just before the session ends, on both ways out, so the app can tell a sign-out
+// the person chose from one that just happens (an expired session) and clear this device's copy.
 // status: "idle" | "saving" | "unsaved"
-export function useSignOut(saveNow) {
+export function useSignOut(saveNow, beforeSignOut) {
   const [status, setStatus] = useState("idle");
   const busyRef = useRef(false);
 
   const finish = useCallback(async () => {
+    beforeSignOut?.();
     const { error } = await supabase.auth.signOut();
     // Couldn't reach the server to end the session everywhere: still sign out on this device
     if (error) await supabase.auth.signOut({ scope: "local" });
     setStatus("idle");
-  }, []);
+  }, [beforeSignOut]);
 
   const signOut = useCallback(async () => {
     if (busyRef.current) return;

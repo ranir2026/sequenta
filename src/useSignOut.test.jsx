@@ -38,6 +38,8 @@ const { default: SignOutNotice } = await import("./SignOutNotice");
 // Stable, as App's is (a new one each render would restart syncing)
 const ignoreErrors = () => {};
 const sam = { id: "account-sam" };
+// Where App clears this device's copy; here it marks when that happened among the saves and sign-outs
+const beforeSignOut = () => cloud.events.push({ type: "beforeSignOut" });
 
 function SignedIn() {
   const [todos, setTodos] = useState([]);
@@ -46,7 +48,7 @@ function SignedIn() {
   const [planner, setPlanner] = useState({});
   const [canvas, setCanvas] = useState({});
   const { lastSyncedAt, saveNow } = useSyncedData(sam, todos, setTodos, courses, setCourses, quickLinks, setQuickLinks, planner, setPlanner, canvas, setCanvas, ignoreErrors);
-  const signOutFlow = useSignOut(saveNow);
+  const signOutFlow = useSignOut(saveNow, beforeSignOut);
   return (
     <div>
       <p>{lastSyncedAt ? "Loaded" : "Loading"}</p>
@@ -64,6 +66,8 @@ beforeEach(() => {
   cloud.signOutError = null;
 });
 afterEach(cleanup);
+
+const types = () => cloud.events.map((event) => event.type);
 
 async function addRightBeforeSigningOut() {
   render(<SignedIn />);
@@ -89,12 +93,12 @@ describe("Signing out", () => {
     const notice = await screen.findByRole("alert");
     expect(notice.textContent).toContain("haven't saved yet, so you're still signed in");
     expect(notice.textContent).toContain("those changes will be lost");
-    expect(cloud.events.some((event) => event.type === "signOut")).toBe(false);
+    expect(cloud.events.some((event) => event.type === "signOut" || event.type === "beforeSignOut")).toBe(false);
 
     // Back online: trying again saves, then signs out
     cloud.failSaves = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(cloud.events.map((event) => event.type)).toEqual(["save", "signOut"]));
+    await waitFor(() => expect(types()).toEqual(["save", "beforeSignOut", "signOut"]));
   });
 
   it("signs out without the change only when asked to", async () => {
@@ -103,6 +107,8 @@ describe("Signing out", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Sign out anyway" }));
     await waitFor(() => expect(cloud.events.some((event) => event.type === "signOut")).toBe(true));
     expect(cloud.events.some((event) => event.type === "save")).toBe(false);
+    // The device copy goes too, just before the session ends
+    expect(types().indexOf("beforeSignOut")).toBe(types().indexOf("signOut") - 1);
   });
 
   it("still signs out on this device when the server can't be reached to end the session", async () => {
@@ -117,6 +123,6 @@ describe("Signing out", () => {
     render(<SignedIn />);
     await screen.findByText("Loaded");
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    await waitFor(() => expect(cloud.events.map((event) => event.type)).toEqual(["signOut"]));
+    await waitFor(() => expect(types()).toEqual(["beforeSignOut", "signOut"]));
   });
 });

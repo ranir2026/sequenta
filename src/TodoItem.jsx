@@ -159,7 +159,7 @@ function CompactTaskRow({ todo, onToggle, onDelete, onEdit, selected }) {
       <button
         type="button"
         onClick={() => onDelete(todo.id, todo.occurrenceDate)}
-        className="row-action shrink-0 rounded-full p-0.5 text-slate-300 hover:text-danger-500"
+        className="row-action shrink-0 rounded-full p-0.5 text-slate-400 hover:text-danger-500"
         aria-label={`Delete ${todo.title}`}
       >
         <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5">
@@ -377,7 +377,7 @@ export default function TodoItem({ todo, course, project, onToggle, onDelete, on
       {details}
       {!preview && <button
         onClick={() => onDelete(todo.id, todo.occurrenceDate)}
-        className="row-action shrink-0 rounded-full p-1 text-slate-300 hover:text-danger-500"
+        className="row-action shrink-0 rounded-full p-1 text-slate-400 hover:text-danger-500"
         aria-label="Delete"
       >
         <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">

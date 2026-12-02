@@ -86,7 +86,7 @@ export default function ShortcutsSheet({ open, keymap, setKeymap, onClose }) {
                           onKeyDown={(event) => capture(event, action)}
                           onBlur={() => setCapturing(null)}
                           className="shrink-0 rounded-md border border-todo-400 bg-todo-50 px-2 py-0.5 text-caption font-medium text-todo-700 outline-none"
-                          aria-label={`Press the new key for ${label}, or Escape to keep ${comboLabel(keymap[action])}`}
+                          aria-label={`Press a key for ${label}, or Escape to keep ${comboLabel(keymap[action])}`}
                         >
                           Press a key…
                         </button>
@@ -96,10 +96,12 @@ export default function ShortcutsSheet({ open, keymap, setKeymap, onClose }) {
                           data-shortcut={action}
                           onClick={() => setCapturing(action)}
                           className="-mr-1 shrink-0 rounded-md p-0.5 hover:bg-slate-100 focus-visible:bg-slate-100"
-                          aria-label={`${label}: ${comboLabel(keymap[action])}. Change`}
                           title="Click to change"
                         >
+                          {/* Named by the keys it shows, so a voice user can say what they see (WCAG 2.5.3) */}
+                          <span className="sr-only">{`${label}:`}</span>{" "}
                           <Keys combo={keymap[action]} />
+                          <span className="sr-only">. Change</span>
                         </button>
                       )}
                     </div>

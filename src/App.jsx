@@ -1,7 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useAccountState, useLocalStorage } from "./useLocalStorage";
-import { accountDataKey } from "./deviceData";
+import { accountDataKey, forgetAccountCopy } from "./deviceData";
+import { buildDataExport, downloadDataExport } from "./dataExport";
 import StatsBar from "./StatsBar";
 import AddTodoForm from "./AddTodoForm";
 import TodoItem, { MilestoneCard } from "./TodoItem";
@@ -79,9 +80,6 @@ const plural = (count, word, many = `${word}s`) => `${count} ${count === 1 ? wor
 
 // Typed into quick add by Getting started, so the words turn into chips before anything is pressed
 const EXAMPLE_TASK = "Essay draft fri urgent tk";
-// Everything kept on this device for one account (see deviceData.js), removed when it's deleted
-const ACCOUNT_KEYS = ["todos", "courses", "quickLinks", "planner", "prefs"];
-
 function hashParams() {
   return new URLSearchParams(window.location.hash.slice(1));
 }
@@ -290,7 +288,15 @@ export default function App() {
 
   const handleSyncError = useCallback((message) => setSyncError(message), []);
   const { lastSyncedAt, pulledAt, saveNow } = useSyncedData(session?.user, todos, setTodos, courses, setCourses, quickLinks, setQuickLinks, storedPlanner, setPlanner, canvas, setCanvas, handleSyncError, storedPrefs, setPrefs);
-  const signOutFlow = useSignOut(saveNow);
+  // The account a person chose to sign out of (or delete). Once the app has let go of it, so nothing
+  // can save it again, this device's copy of its data is removed. An expired session keeps its copy.
+  const forgetAccountRef = useRef(null);
+  const signOutFlow = useSignOut(saveNow, useCallback(() => { forgetAccountRef.current = accountId; }, [accountId]));
+  useEffect(() => {
+    if (accountId || !forgetAccountRef.current) return;
+    forgetAccountCopy(forgetAccountRef.current);
+    forgetAccountRef.current = null;
+  }, [accountId]);
   const syncStatus = !session
     ? "Saved on this device only"
     : syncError
@@ -466,13 +472,15 @@ export default function App() {
       const missing = error.code === "PGRST202" || /could not find the function/i.test(error.message ?? "");
       return missing ? "Deleting accounts isn't switched on yet. Try again later." : "Couldn't delete your account. Check your connection and try again.";
     }
+    forgetAccountCopy(accountId);
     try {
-      for (const name of ACCOUNT_KEYS) localStorage.removeItem(`${name}:${accountId}`);
       localStorage.removeItem(`outage-recovered-2026-10-11-v2:${accountId}`);
     } catch {
       // Storage unavailable: nothing was kept here
     }
     setPrivacyOpen(null);
+    // Again once signed out, in case a save landed in between
+    forgetAccountRef.current = accountId;
     await supabase.auth.signOut({ scope: "local" });
     setAuthNotice("Your account and everything in it was deleted.");
     return null;
@@ -1118,7 +1126,7 @@ export default function App() {
         <main style={{ position: "relative", overflowX: "clip", "--tab-shift": `${mobileTabShift}px`, "--leave-offset": `${leaveOffset}px` }}>
           <div hidden={tabPanelHidden("tasks")} className={`mobile-content ${tabPanelClass("tasks")}`}><section><div className="mobile-pill-row"><button type="button" onClick={() => setCourseFilter("all")} className={`mobile-pill ${courseFilter === "all" ? "mobile-pill-active" : ""}`}>All</button>{courses.map((course) => <button type="button" key={course.id} onClick={() => setCourseFilter(course.id)} className={`mobile-pill ${courseFilter === course.id ? "mobile-pill-active" : ""}`}><span style={{ backgroundColor: course.color }} />{course.name}</button>)}</div>{listIntro(true)}{canvasAvailable && <CanvasLinkNotice variant="mobile" canvas={canvas} onFix={openCanvasReplace} />}{canvasAvailable && <CanvasCoursesNotice variant="mobile" courses={canvasNoticeCourses} onMatch={openCanvasMatch} onDismiss={() => setHiddenCourseKeys((keys) => [...keys, ...canvasNoticeCourses.map((course) => course.key)])} />}{orderedTasks.length === 0 ? (showEmpty ? <div className="mobile-empty">No tasks here.</div> : null) : <div className="space-y-5">{(groupedTasks || [{ course: null, tasks: visibleTasks }]).map((group) => <div key={group.course?.id || "all"}>{group.course && <div className="mobile-group-label"><span style={{ backgroundColor: group.course.color }} />{group.course.name}</div>}<ul className="space-y-2">{group.tasks.map((todo) => <TodoItem key={todo.id} mobile leavesOnComplete={leavesListOnComplete(todo)} todo={todo} course={courseMap[todo.courseId]} project={projectMap[todo.projectId]} onToggle={toggleTodo} onDelete={deleteTodo} onEdit={editItem} selected={todo.id === selectedId} />)}</ul></div>)}</div>}{resolvedTodos.some((todo) => todo.completed) && <button type="button" onClick={() => setFilter(filter === "active" ? "all" : "active")} className="mobile-show-completed mobile-hit">{filter === "active" ? "Show completed" : "Hide completed"}</button>}</section></div>
           <div hidden={tabPanelHidden("calendar")} className={`mobile-content mobile-calendar-content ${tabPanelClass("calendar")}`}><section className="mobile-calendar-section"><CalendarView ref={calendarRef} todos={todosView} courseMap={courseMap} mode={mobileCalendarMode} compact onModeChange={setMobileCalendarMode} onEdit={editItem} onSelectDate={(date) => { setMobileSelectedDate(date); setMobileCalendarMode("day"); }} onQuickAdd={(title, dueDate) => addTodo({ type: "task", title, courseId: null, dueDate, priority: "normal" })} /></section></div>
-          <div hidden={tabPanelHidden("profile")} className={`mobile-content ${tabPanelClass("profile")}`}><section className="mobile-profile space-y-3"><div className="mobile-section-heading mobile-account"><div className="min-w-0"><p className="mobile-email-heading">{session?.user?.email || "Local account"}</p><p className="mobile-account-status">{syncStatus}</p></div>{session && <button type="button" onClick={signOutFlow.signOut} aria-disabled={signOutFlow.status === "saving"} className="mobile-filter-button mobile-hit aria-disabled:opacity-60">{signOutFlow.status === "saving" ? "Signing out…" : "Sign out"}</button>}</div>{signOutFlow.status === "unsaved" && <SignOutNotice className="text-[13px]" onRetry={signOutFlow.signOut} onSignOutAnyway={signOutFlow.signOutAnyway} />}<h3 className="mobile-group-title">Overview</h3><StatsBar todos={todosView} /><ActivityHeatmap todos={todos} /><h3 className="mobile-group-title">Manage</h3>{canvasAvailable && <CanvasMobilePanel ready={canvasReady} canvas={canvas} sync={canvasSync} onConnect={openCanvasConnect} onManage={() => setCanvasSettingsOpen(true)} onFix={openCanvasReplace} />}<section className="mobile-panel"><div className="mobile-panel-heading"><h3>Quick links</h3><span>{quickLinks.length}</span></div>{quickLinks.length ? <ul className="space-y-1">{quickLinks.map((link) => <li key={link.id} className="flex items-center justify-between"><a href={link.url} target="_blank" rel="noreferrer" className="truncate text-sm font-medium text-course-600">{link.label}</a><button type="button" onClick={() => setQuickLinks((prev) => prev.filter((item) => item.id !== link.id))} className="mobile-hit px-2 text-lg leading-none text-slate-300" aria-label={`Delete ${link.label}`}>×</button></li>)}</ul> : <p className="mobile-muted">Add the links you use most.</p>}<button type="button" onClick={() => setQuickLinkOpen(true)} className="mobile-panel-action"><span aria-hidden="true">+</span>Add link</button></section><section className="mobile-panel"><div className="mobile-panel-heading"><h3>Categories</h3><span>{courses.length}</span></div><ul className="space-y-2">{courses.map((course) => <li key={course.id} className="flex items-center gap-2"><label className="mobile-color-dot mobile-hit" style={{ backgroundColor: course.color }}><input type="color" value={course.color} onChange={(event) => updateCourseColor(course.id, event.target.value)} aria-label={`${course.name} color`} /></label><button type="button" onClick={() => startRenameCourse(course)} className={`min-w-0 flex-1 truncate text-left text-sm ${course.archived ? "text-slate-400" : "text-slate-700"}`}>{course.name}{course.archived && <span className="ml-1.5 text-[11px] font-medium text-slate-400">Archived</span>}</button><span className="text-xs text-slate-400">{resolvedTodos.filter((todo) => todo.courseId === course.id && !todo.completed).length}</span></li>)}</ul><form onSubmit={addCourse} className="mt-3 flex gap-2"><input ref={mobileCategoryInputRef} value={newCourseName} onChange={(event) => setNewCourseName(event.target.value)} placeholder="New category" aria-label="New category" className="mobile-field" /><button type="submit" className="mobile-add-button">Add</button></form></section><section className="mobile-panel"><div className="mobile-panel-heading"><h3>Help</h3></div><ul className="mobile-help-list"><li><button type="button" onClick={() => setGuideOpen("mobile")} className="mobile-help-row">User Guide<span aria-hidden="true">›</span></button></li>{session && <li><button type="button" onClick={() => setPrivacyOpen("mobile")} className="mobile-help-row">Privacy and your data<span aria-hidden="true">›</span></button></li>}</ul></section></section></div>
+          <div hidden={tabPanelHidden("profile")} className={`mobile-content ${tabPanelClass("profile")}`}><section className="mobile-profile space-y-3"><div className="mobile-section-heading mobile-account"><div className="min-w-0"><p className="mobile-email-heading">{session?.user?.email || "Local account"}</p><p className="mobile-account-status">{syncStatus}</p></div>{session && <button type="button" onClick={signOutFlow.signOut} aria-disabled={signOutFlow.status === "saving"} className="mobile-filter-button mobile-hit aria-disabled:opacity-60">{signOutFlow.status === "saving" ? "Signing out…" : "Sign out"}</button>}</div>{signOutFlow.status === "unsaved" && <SignOutNotice className="text-[13px]" onRetry={signOutFlow.signOut} onSignOutAnyway={signOutFlow.signOutAnyway} />}<h3 className="mobile-group-title">Overview</h3><StatsBar todos={todosView} /><ActivityHeatmap todos={todos} /><h3 className="mobile-group-title">Manage</h3>{canvasAvailable && <CanvasMobilePanel ready={canvasReady} canvas={canvas} sync={canvasSync} onConnect={openCanvasConnect} onManage={() => setCanvasSettingsOpen(true)} onFix={openCanvasReplace} />}<section className="mobile-panel"><div className="mobile-panel-heading"><h3>Quick links</h3><span>{quickLinks.length}</span></div>{quickLinks.length ? <ul className="space-y-1">{quickLinks.map((link) => <li key={link.id} className="flex items-center justify-between"><a href={link.url} target="_blank" rel="noreferrer" className="truncate text-sm font-medium text-course-600">{link.label}</a><button type="button" onClick={() => setQuickLinks((prev) => prev.filter((item) => item.id !== link.id))} className="mobile-hit px-2 text-lg leading-none text-slate-400" aria-label={`Delete ${link.label}`}>×</button></li>)}</ul> : <p className="mobile-muted">Add the links you use most.</p>}<button type="button" onClick={() => setQuickLinkOpen(true)} className="mobile-panel-action"><span aria-hidden="true">+</span>Add link</button></section><section className="mobile-panel"><div className="mobile-panel-heading"><h3>Categories</h3><span>{courses.length}</span></div><ul className="space-y-2">{courses.map((course) => <li key={course.id} className="flex items-center gap-2"><label className="mobile-color-dot mobile-hit" style={{ backgroundColor: course.color }}><input type="color" value={course.color} onChange={(event) => updateCourseColor(course.id, event.target.value)} aria-label={`${course.name} color`} /></label><button type="button" onClick={() => startRenameCourse(course)} className={`min-w-0 flex-1 truncate text-left text-sm ${course.archived ? "text-slate-400" : "text-slate-700"}`}>{course.name}{course.archived && <span className="ml-1.5 text-[11px] font-medium text-slate-400">Archived</span>}</button><span className="text-xs text-slate-400">{resolvedTodos.filter((todo) => todo.courseId === course.id && !todo.completed).length}</span></li>)}</ul><form onSubmit={addCourse} className="mt-3 flex gap-2"><input ref={mobileCategoryInputRef} value={newCourseName} onChange={(event) => setNewCourseName(event.target.value)} placeholder="New category" aria-label="New category" className="mobile-field" /><button type="submit" className="mobile-add-button">Add</button></form></section><section className="mobile-panel"><div className="mobile-panel-heading"><h3>Help</h3></div><ul className="mobile-help-list"><li><button type="button" onClick={() => setGuideOpen("mobile")} className="mobile-help-row">User Guide<span aria-hidden="true">›</span></button></li>{session && <li><button type="button" onClick={() => setPrivacyOpen("mobile")} className="mobile-help-row">Privacy and your data<span aria-hidden="true">›</span></button></li>}</ul></section></section></div>
         </main>
         <div className="mobile-dock"><button type="button" onClick={() => setMobileAddOpen(true)} className="mobile-add-fab" aria-label="Add task or event"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button><nav className="mobile-bottom-nav" aria-label="Primary navigation"><span aria-hidden="true" className="mobile-nav-indicator" style={{ transform: `translateX(${MOBILE_TABS.findIndex((tab) => tab.id === mobileTab) * 100}%)` }} />{MOBILE_TABS.map((item) => <button type="button" key={item.id} onPointerDown={(event) => event.isPrimary && event.button === 0 && switchMobileTab(item.id)} onClick={() => switchMobileTab(item.id)} aria-current={mobileTab === item.id ? "page" : undefined} className={mobileTab === item.id ? "mobile-nav-active" : ""}>{item.icon}{item.label}</button>)}</nav></div>
         <MobileAddSheet open={mobileAddOpen} courses={activeCourses} onAdd={addTodo} onClose={closeMobileAdd} initialText={mobileAddText} onType={() => offerTip("quickAdd")} tip={tipProps("quickAdd", QUICK_ADD_TIP)} />
@@ -1139,7 +1147,7 @@ export default function App() {
           className="flex items-center justify-between rounded-xl border border-todo-200 bg-todo-50 px-3 py-2 text-sm font-medium text-todo-700 hover:border-todo-300"
         >
           Quick add
-          <span className="rounded bg-white/70 px-1.5 py-0.5 font-mono text-xs text-todo-600">{comboLabel(resolvedKeymap.quickAdd)}</span>
+          <span className="rounded bg-white/70 px-1.5 py-0.5 font-mono text-xs text-todo-700">{comboLabel(resolvedKeymap.quickAdd)}</span>
         </button>
 
         <button
@@ -1198,7 +1206,7 @@ export default function App() {
                   onClick={() => setCourseArchived(c.id, true)}
                   disabled={isLastActiveCourse(c)}
                   title="Archive category"
-                  className="row-action shrink-0 rounded-full p-0.5 text-slate-300 hover:text-slate-600"
+                  className="row-action shrink-0 rounded-full p-0.5 text-slate-400 hover:text-slate-600"
                   aria-label={`Archive ${c.name}`}
                 >
                   <ArchiveIcon />
@@ -1206,7 +1214,7 @@ export default function App() {
                 <button
                   onClick={() => deleteCourse(c.id)}
                   disabled={isLastActiveCourse(c)}
-                  className="row-action shrink-0 rounded-full p-0.5 text-slate-300 hover:text-danger-500"
+                  className="row-action shrink-0 rounded-full p-0.5 text-slate-400 hover:text-danger-500"
                   aria-label="Delete category"
                 >
                   ×
@@ -1257,7 +1265,7 @@ export default function App() {
                     </button>
                     <button
                       onClick={() => deleteCourse(c.id)}
-                      className="row-action shrink-0 rounded-full p-0.5 text-slate-300 hover:text-danger-500"
+                      className="row-action shrink-0 rounded-full p-0.5 text-slate-400 hover:text-danger-500"
                       aria-label={`Delete ${c.name}`}
                     >
                       ×
@@ -1407,7 +1415,7 @@ export default function App() {
                   <a href={link.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate rounded-lg px-1 py-1 text-xs font-medium text-course-600 hover:bg-course-50 hover:text-course-700" title={link.url}>
                     {link.label}
                   </a>
-                  <button onClick={() => setQuickLinks((prev) => prev.filter((item) => item.id !== link.id))} className="row-action shrink-0 rounded-full px-1 text-xs text-slate-300 hover:text-danger-500" aria-label={`Delete ${link.label}`}>
+                  <button onClick={() => setQuickLinks((prev) => prev.filter((item) => item.id !== link.id))} className="row-action shrink-0 rounded-full px-1 text-xs text-slate-400 hover:text-danger-500" aria-label={`Delete ${link.label}`}>
                     ×
                   </button>
                 </li>
@@ -1525,6 +1533,7 @@ export default function App() {
         email={session?.user?.email}
         canDelete={isSupabaseConfigured && Boolean(session)}
         onDeleteAccount={deleteAccount}
+        onDownload={() => downloadDataExport(buildDataExport({ email: session?.user?.email, todos, courses, quickLinks, planner: storedPlanner, canvas, prefs: storedPrefs }))}
         onClose={() => setPrivacyOpen(null)}
       />
       <QuickLinkModal open={quickLinkOpen} onAdd={addQuickLink} onClose={() => setQuickLinkOpen(false)} />

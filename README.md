@@ -25,7 +25,7 @@ Setting up email:
 4. **Switch it on.** Turn "Confirm email" on. "Forgot password?" is on sign in unless `.env.local` has `VITE_PASSWORD_RESET=off`; take that out, and deploy.
 5. **Test on a fresh address:** create an account, open the email, the link lands on "Email confirmed", "Open sequenta" opens the app signed in, and signing in before confirming offers "Send the link again". Then "Forgot password?", open that email, choose a new password, and sign in with it.
 
-Privacy and your data (under the account box on a computer, Profile then Help on a phone) says what's stored, why, and who can see it, and has Delete account. Until the database step above is run, Delete account says it isn't switched on yet.
+Privacy and your data (under the account box on a computer, Profile then Help on a phone) says what's stored, why, and who can see it, links the policies, and has Download your data and Delete account. Until the database step above is run, Delete account says it isn't switched on yet.
 
 ### New accounts and What's new
 
@@ -87,6 +87,37 @@ The feed link, course choices and imported assignments are stored only in the st
 4. Optional: if the app is served from somewhere other than `https://sequenta.me`, `https://ranir2026.github.io` or localhost, set the allowed origins: `npx supabase secrets set ALLOWED_ORIGINS=https://your.site --remote=your-project-ref`.
 
 The function needs no other secrets: it uses the `SUPABASE_URL` Supabase provides, and the app's own public key from the request. It accepts only `https` links shaped like `/feeds/calendars/*.ics` on public hostnames, never follows redirects, times out after 10 seconds, caps feeds at 3 MB, allows 30 fetches per user per 10 minutes, and returns error codes only, so the link never appears in responses or logs.
+
+## Policies and accessibility
+
+The Privacy Policy, Terms of Service and Cookie Policy are plain pages at `/privacy/`, `/terms/` and `/cookies/`. Each is an `index.html` in its folder, built by Vite as an extra input (`vite.config.js`) with the shared `src/legal.css`, and has no scripts. They say sequenta is run by Rahul in Massachusetts, USA, free, for ages 13 and up, with no ads, analytics, tracking or cookies, and name Supabase, GitHub Pages and Resend as the services that hold or pass on data. Change all three "Last updated" dates together (a test checks they match), and update the pages before adding analytics, cookies, a new service, new data or a paid plan. The Cookie Policy's table lists every localStorage key; a new one goes there too.
+
+They're linked in three places, so a new user meets none of them as a hurdle:
+
+- **Create account** has one line under the button: "By creating an account, you agree to the Terms and Privacy Policy", with both opening in a new tab so the form keeps what's typed. There's no box to tick.
+- **The sign-in page's footer** has Privacy, Terms, Cookies and Contact.
+- **Privacy and your data** in the app links all three, beside Download your data and Delete account.
+
+There's no cookie banner because there's nothing to consent to: sequenta sets no cookies, and the browser storage it uses (sign-in, the device copy of the account, device settings) is strictly necessary, which needs no consent under the ePrivacy rules or GDPR. Inter is served with the site, so no page loads anything from Google or anyone else.
+
+Your data, in the app:
+
+- **Download your data** saves everything in the account as a JSON file (`src/dataExport.js`): tasks and events, categories, quick links, day plans and projects, Canvas settings, and onboarding progress.
+- **Signing out** removes this device's copy of the account (`forgetAccountCopy` in `src/deviceData.js`), so the next person on a shared computer can't read it from storage.
+- **Deleting the account** removes it from the database and this device.
+
+The contact address is `SUPPORT_EMAIL` in `src/legalLinks.js`, which the sign-in footer and Privacy and your data use. The three policy pages have no scripts, so they spell it out in their own `mailto:` links; change it there too (a test checks every page has the current one).
+
+### Accessibility
+
+axe-core finds no WCAG 2.2 AA problems on sign in, Create account (with and without errors), Forgot password, the list, calendar, keybinds and User Guide on a computer, the three tabs on a phone, and the policy pages. Two changes made the colors pass:
+
+- **Grays.** Tailwind's `slate-400` and `slate-500` are overridden in `src/index.css`, so muted text is at least 4.5:1 on the app's backgrounds. Lighter grays are only for decoration such as chevrons, never text.
+- **Category chips.** Their text is darkened from the category's own color until it reaches 4.5:1 on its tint (`readableOnTint` in `src/courseColors.js`), so a yellow or light green category is still readable and keeps its hue. The orange Add button has dark text, as orange is too light for white text.
+
+The keybind buttons are named by the keys they show, so a voice-control user can say what they see. The Terms state the WCAG 2.2 AA aim and how to report a problem.
+
+The app icon was made for sequenta with Google Gemini, whose terms leave ownership of what it makes with the user. The leftover Vite template images, which included other companies' logos, are gone. The only other artwork is Inter, under the SIL Open Font License, credited in the Terms.
 
 ## Security
 

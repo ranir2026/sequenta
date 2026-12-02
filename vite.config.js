@@ -25,6 +25,17 @@ export default defineConfig({
   envPrefix: ['VITE_', 'NEXT_PUBLIC_'],
   // Served from the root of sequenta.me (public/CNAME keeps the custom domain set on every deploy)
   base: '/',
+  build: {
+    rolldownOptions: {
+      // The app, and the policy pages it links to (plain HTML sharing src/legal.css)
+      input: {
+        main: join(import.meta.dirname, 'index.html'),
+        privacy: join(import.meta.dirname, 'privacy/index.html'),
+        terms: join(import.meta.dirname, 'terms/index.html'),
+        cookies: join(import.meta.dirname, 'cookies/index.html'),
+      },
+    },
+  },
   test: {
     include: ['src/**/*.test.{js,jsx}', 'supabase/functions/**/*.test.js'],
     environment: 'node',

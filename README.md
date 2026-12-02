@@ -12,6 +12,12 @@ The app works locally with browser storage. To enable cross-device sync:
 
 On the first sign-in, existing local todos and courses are uploaded when the account has no cloud state. Later changes sync automatically across signed-in devices.
 
+## Architecture
+
+![sequenta's architecture: the student uses the React app in the browser, which keeps edits in localStorage and syncs them to an app_state row in Supabase Postgres. Realtime pushes changed rows to the account's other devices. Canvas sync sends the feed link to the canvas-feed Edge Function, which checks the session and rate limit before fetching the .ics from Canvas. Supabase Auth sends email through Resend.](docs/architecture.png)
+
+GitHub Pages serves sequenta as static files. Everything else runs on Supabase. Each account's data is one `app_state` row in Postgres. The browser keeps a copy in localStorage and upserts changes to that row, and Realtime pushes the changed row to the account's other devices. Canvas feeds go through the `canvas-feed` Edge Function, which fetches the `.ics` from Canvas only for a signed-in account under its rate limit. Resend sends the sign-up and password-reset emails. In the diagram, dashed arrows happen in the background and red arrows show what happens when something fails. To change the diagram, paste `docs/architecture.d2` into https://play.d2lang.com and export it over `docs/architecture.png`.
+
 ## Before going public
 
 1. **Database.** On a project set up before November 2026, run `supabase/launch-2026-11.sql` in the SQL editor. It adds the `prefs` column (onboarding progress) and `delete_my_account()`. A new project gets both from `supabase-schema.sql`. The last three queries in the file are read-only checks that every table has row-level security and that only signed-in accounts can call the functions, with the expected result beside each.

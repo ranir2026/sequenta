@@ -1,0 +1,133 @@
+# Source of docs/architecture.png. Paste into https://play.d2lang.com to edit, then export the PNG.
+direction: down
+
+classes: {
+  user: {
+    shape: person
+    style: {
+      fill: "#E0F2FE"
+      stroke: "#0284C7"
+    }
+  }
+  frontend: {
+    style: {
+      fill: "#EEF2FF"
+      stroke: "#4F46E5"
+    }
+  }
+  backend: {
+    style: {
+      fill: "#ECFDF5"
+      stroke: "#059669"
+    }
+  }
+  data: {
+    shape: cylinder
+    style: {
+      fill: "#FEF3C7"
+      stroke: "#D97706"
+    }
+  }
+  stream: {
+    shape: queue
+    style: {
+      fill: "#F3E8FF"
+      stroke: "#7E22CE"
+    }
+  }
+  external: {
+    shape: cloud
+    style: {
+      fill: "#F3F4F6"
+      stroke: "#6B7280"
+      stroke-dash: 4
+    }
+  }
+  tier: {
+    style: {
+      fill: "#F8FAFC"
+      stroke: "#CBD5E1"
+    }
+  }
+}
+
+student: "Student" {class: user}
+
+frontend: "Browser: React SPA on GitHub Pages" {
+  class: tier
+  app: "App and task views\n[App.jsx]" {
+    class: frontend
+    link: "https://github.com/ranir2026/sequenta/blob/master/src/App.jsx"
+  }
+  local: "localStorage" {
+    class: data
+    link: "https://github.com/ranir2026/sequenta/blob/master/src/useLocalStorage.js"
+  }
+  sync: "Cloud sync\n[useSyncedData.js]" {
+    class: frontend
+    link: "https://github.com/ranir2026/sequenta/blob/master/src/useSyncedData.js"
+  }
+  canvas_sync: "Canvas sync\n[useCanvasSync.js]" {
+    class: frontend
+    link: "https://github.com/ranir2026/sequenta/blob/master/src/useCanvasSync.js"
+  }
+}
+
+supabase: "Supabase" {
+  class: tier
+  auth: "Auth" {class: backend}
+  db: "Postgres\napp_state (RLS)" {class: data}
+  realtime: "Realtime" {class: stream}
+  feed: "canvas-feed\nEdge Function" {
+    class: backend
+    link: "https://github.com/ranir2026/sequenta/blob/master/supabase/functions/_shared/canvasFeedHandler.js"
+  }
+  allowed: "Signed in, under\nrate limit?" {
+    class: backend
+    shape: diamond
+  }
+}
+
+third_party: "Third parties" {
+  class: tier
+  canvas: "Canvas LMS" {class: external}
+  resend: "Resend" {class: external}
+}
+
+student -> frontend.app: "Uses"
+frontend.app -> frontend.local: "Saves edits"
+frontend.app -> frontend.sync: "Changes"
+frontend.app -> supabase.auth: "Sign in"
+supabase.auth -> third_party.resend: "Emails" {
+  style.stroke-dash: 3
+}
+
+frontend.sync -> supabase.db: "Read / upsert"
+supabase.db -> supabase.realtime: "Row changed" {
+  style.stroke-dash: 3
+}
+supabase.realtime -> frontend.sync: "Push" {
+  style.stroke-dash: 3
+}
+
+frontend.sync -> frontend.canvas_sync: "After pull" {
+  style.stroke-dash: 3
+}
+frontend.canvas_sync -> supabase.feed: "Feed URL"
+supabase.feed -> supabase.allowed: "Check"
+supabase.allowed -> third_party.canvas: "Yes: GET .ics"
+frontend.canvas_sync -> frontend.app: "New tasks"
+
+supabase.allowed -> frontend.canvas_sync: "No: error" {
+  style: {
+    stroke: "#DC2626"
+    font-color: "#DC2626"
+  }
+}
+frontend.local -> supabase.db: "Retry on reconnect" {
+  style: {
+    stroke: "#DC2626"
+    font-color: "#DC2626"
+    stroke-dash: 3
+  }
+}

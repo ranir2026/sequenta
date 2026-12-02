@@ -59,7 +59,7 @@ export default function FeatureGuide({ open, mobile = false, flags, keymap, onOp
             </ul>
           </section>
         ))}
-        {mobile && <p className="text-[13px] leading-snug text-slate-500">On a computer you also get the day planner, projects, the Today panel and keybinds.</p>}
+        {mobile && <p className="text-[13px] leading-snug text-slate-500">On a computer you also get the agenda, projects, the Today panel and keybinds.</p>}
       </div>
     </InfoDialog>
   );

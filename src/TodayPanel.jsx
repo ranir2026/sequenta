@@ -27,9 +27,9 @@ function timeRange(start, end) {
 
 const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-// Today's plan at a glance, docked to the right edge of the dashboard. You can check things off and
+// Today's agenda at a glance, docked to the right edge of the dashboard. You can check things off and
 // add something just for today by typing it with its time ("Gym 4-5pm"); anything more is done in
-// the full planner, which "Edit in planner" opens on this day.
+// the planner's Agenda, which "Edit in agenda" opens on this day.
 export default function TodayPanel({ open, onToggle, shortcut, todos, courseMap, planner, updatePlanner, onToggleTodo, onOpenPlanner }) {
   const now = useClock();
   const todayKey = toDateKey(now);
@@ -167,11 +167,11 @@ export default function TodayPanel({ open, onToggle, shortcut, todos, courseMap,
     : rows.length > 0
     ? `${rows.length} ${rows.length === 1 ? "thing" : "things"} at set times`
     : "A clear day so far";
-  const label = open ? "Hide today's plan" : "Show today's plan";
+  const label = open ? "Hide today's agenda" : "Show today's agenda";
 
   return (
     <div className="today-dock relative z-30 shrink-0" data-open={open}>
-      <section aria-label="Today's plan" onKeyDown={handleKeyDown} className="today-panel absolute inset-y-0 right-0 flex w-(--today-w) flex-col border-l border-slate-200 bg-white">
+      <section aria-label="Today's agenda" onKeyDown={handleKeyDown} className="today-panel absolute inset-y-0 right-0 flex w-(--today-w) flex-col border-l border-slate-200 bg-white">
         <button
           ref={tabRef}
           type="button"
@@ -184,7 +184,7 @@ export default function TodayPanel({ open, onToggle, shortcut, todos, courseMap,
           {/* Named by what it shows, "Sun 29", and then what it does, so someone using voice control can
               say what they see */}
           <DayGlyph date={now} />
-          <span className="sr-only">, {open ? "hide" : "show"} today's plan</span>
+          <span className="sr-only">, {open ? "hide" : "show"} today's agenda</span>
           <ChevronLeftIcon className="today-tab-chevron h-3.5 w-3.5" />
         </button>
 
@@ -200,7 +200,7 @@ export default function TodayPanel({ open, onToggle, shortcut, todos, courseMap,
                 onClick={onOpenPlanner}
                 className="shrink-0 rounded-full border border-course-100 bg-course-50 px-2.5 py-1 text-xs font-medium text-course-700 hover:border-course-300"
               >
-                Edit in planner
+                Edit in agenda
               </button>
             </div>
             {planned > 0 && (
@@ -215,8 +215,8 @@ export default function TodayPanel({ open, onToggle, shortcut, todos, courseMap,
               <p className="text-sm font-medium text-slate-700">Nothing planned yet</p>
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
                 {waiting > 0
-                  ? `${waiting === 1 ? "One thing for today is" : `${waiting} things for today are`} waiting in the planner. Drag ${waiting === 1 ? "it" : "them"} onto an hour there, or type something below.`
-                  : "Type something below to add it, or block out your day in the planner."}
+                  ? `${waiting === 1 ? "One thing for today is" : `${waiting} things for today are`} waiting in your agenda. Drag ${waiting === 1 ? "it" : "them"} onto an hour there, or type something below.`
+                  : "Type something below to add it, or block out your day in the agenda."}
               </p>
               <button type="button" onClick={onOpenPlanner} className="mt-3 rounded-full bg-course-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-course-600">
                 Plan today
@@ -255,7 +255,7 @@ export default function TodayPanel({ open, onToggle, shortcut, todos, courseMap,
                   if (entry) { event.stopPropagation(); setEntry(""); setAttempted(false); }
                 }}
                 placeholder="Add to today"
-                aria-label="Add to today's plan: a name, then a start and end time"
+                aria-label="Add to today's agenda: a name, then a start and end time"
                 aria-describedby="today-entry-hint"
                 autoComplete="off"
                 enterKeyHint="done"

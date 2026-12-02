@@ -16,7 +16,7 @@ describe("The sign-in page's picture of the app", () => {
 
   it("switches between the views, and says in words what each one shows", () => {
     const { container } = render(<LandingPreview />);
-    fireEvent.click(screen.getByRole("radio", { name: "Day plan" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Agenda" }));
     expect(picture(container).textContent).toContain("Lab 4: sorting");
     expect(screen.getByText("Give tasks a time and see your day hour by hour.")).toBeTruthy();
 
@@ -55,7 +55,7 @@ describe("Moving through the views by itself", () => {
     wait(2999);
     expect(shown()).toBe("List");
     wait(1);
-    expect(shown()).toBe("Day plan");
+    expect(shown()).toBe("Agenda");
     wait(3000);
     expect(shown()).toBe("Timeline");
     wait(3000);
@@ -83,15 +83,15 @@ describe("Moving through the views by itself", () => {
     expect(shown()).toBe("List");
     fireEvent.mouseLeave(root);
     wait(3000);
-    expect(shown()).toBe("Day plan");
+    expect(shown()).toBe("Agenda");
 
     act(() => screen.getByRole("radio", { name: "Timeline" }).focus());
     wait(20000);
-    expect(shown()).toBe("Day plan");
+    expect(shown()).toBe("Agenda");
     // Moving between the views keeps it held; leaving them lets it go on
     act(() => screen.getByRole("radio", { name: "Calendar" }).focus());
     wait(20000);
-    expect(shown()).toBe("Day plan");
+    expect(shown()).toBe("Agenda");
     act(() => screen.getByRole("radio", { name: "Calendar" }).blur());
     wait(3000);
     expect(shown()).toBe("Timeline");

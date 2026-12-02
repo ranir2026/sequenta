@@ -1032,7 +1032,7 @@ export default function App() {
       { id: "toggleSort", label: "Toggle date/category sort", run: () => setSortBy((current) => current === "course" ? "date" : "course") },
       { id: "quickLink", label: "Add quick link", run: () => setQuickLinkOpen(true) },
       { id: "openPlanner", label: "Open planner", run: () => setPlannerOpen(true) },
-      { id: "toggleToday", label: "Show or hide today's plan", run: () => setTodayOpen((v) => !v) },
+      { id: "toggleToday", label: "Show or hide today's agenda", run: () => setTodayOpen((v) => !v) },
       { id: "showShortcuts", label: "Keybinds (see or change them)", run: () => openShortcuts() },
       { id: "openGuide", label: "User Guide", run: () => setGuideOpen("desktop") },
       { id: "openPrivacy", label: "Privacy and your data", run: () => setPrivacyOpen("desktop") },

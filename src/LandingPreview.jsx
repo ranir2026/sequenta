@@ -17,7 +17,7 @@ const PERSONAL = { id: "personal", name: "Personal", color: "#14b8a6" };
 
 const VIEWS = [
   { id: "list", label: "List", caption: "Every task with its due date, category and links." },
-  { id: "day", label: "Day plan", caption: "Give tasks a time and see your day hour by hour." },
+  { id: "day", label: "Agenda", caption: "Give tasks a time and see your day hour by hour." },
   { id: "timeline", label: "Timeline", caption: "Lay out a project's milestones and steps across the weeks." },
   { id: "calendar", label: "Calendar", caption: "Your week at a glance, classes and repeats included." },
 ];
@@ -41,7 +41,7 @@ function ListView({ today }) {
   );
 }
 
-// Blocks on an hour grid, as the planner's Day view draws them
+// Blocks on an hour grid, as the planner's Agenda draws them
 const DAY_START = 9 * 60;
 const DAY_HOURS = 6;
 const HOUR_PX = 38;

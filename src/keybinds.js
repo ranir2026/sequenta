@@ -45,8 +45,8 @@ export const ACTION_LABELS = {
   toggleSort: "Toggle date/category sort",
   quickLink: "Add quick link",
   openPlanner: "Open planner",
-  plannerSwitchTab: "Switch planner between Day and Timeline",
-  toggleToday: "Show or hide today's plan",
+  plannerSwitchTab: "Switch planner between Agenda and Timeline",
+  toggleToday: "Show or hide today's agenda",
   showShortcuts: "Show keybinds",
 };
 

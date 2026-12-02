@@ -46,7 +46,7 @@ export default function PrivacyDialog({ open, mobile = false, email, canDelete, 
     <InfoDialog open={open} mobile={mobile} title="Privacy and your data" subtitle="What sequenta keeps, why, and how to delete it." onClose={close} width="max-w-xl">
       <div className={mobile ? "space-y-5" : "space-y-5"}>
         <Section title="What's stored" mobile={mobile}>
-          <p>Your email address, and your password in a form that can't be read back. Your tasks, events, categories, day plans, projects and quick links.</p>
+          <p>Your email address, and your password in a form that can't be read back. Your tasks, events, categories, agenda, projects and quick links.</p>
           <p>If you connect Canvas: your feed link, which course goes to which category, and what it brings in (titles, due dates, descriptions, locations and links back to Canvas).</p>
           <p>No ads, analytics, tracking or cookies, and nothing is sold or shared.</p>
         </Section>

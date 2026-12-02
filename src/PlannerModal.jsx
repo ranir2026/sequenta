@@ -9,8 +9,8 @@ import { comboLabel, normalizeCombo } from "./keybinds";
 import { projectColor } from "./planner";
 
 const TABS = [
-  // "Day", not "Today": the tab can show any day, and the day it shows names itself in the header
-  { id: "today", label: "Day" },
+  // "Agenda", not "Today": the tab can show any day, and the day it shows names itself in the header
+  { id: "today", label: "Agenda" },
   { id: "timeline", label: "Timeline" },
 ];
 

@@ -609,7 +609,7 @@ export default function DayPlanner({ todos, courseMap, toolbar, planner, updateP
           ))}
           {inboxItems.length > 0 && (
             <section>
-              <SectionLabel className="text-slate-500">Planner items</SectionLabel>
+              <SectionLabel className="text-slate-500">Agenda items</SectionLabel>
               <ul className="space-y-1">
                 {inboxItems.map((item) => (
                   <TrayRow
@@ -628,13 +628,13 @@ export default function DayPlanner({ todos, courseMap, toolbar, planner, updateP
           )}
         </div>
 
-        {/* Pinned under the list so adding a planner item never means scrolling to the end */}
+        {/* Pinned under the list so adding an agenda item never means scrolling to the end */}
         <form onSubmit={addInboxItem} className="shrink-0 px-4 pt-2 pb-4">
           <input
             value={draftItem}
             onChange={(event) => setDraftItem(event.target.value)}
             placeholder={inboxPlaceholder}
-            aria-label={`Add a planner item for ${label.date ?? label.title}`}
+            aria-label={`Add an agenda item for ${label.date ?? label.title}`}
             className="field-tint w-full rounded-lg border border-dashed border-slate-300 bg-white px-2 py-1.5 text-xs outline-none placeholder:text-slate-400 focus:border-solid"
           />
         </form>
@@ -786,7 +786,7 @@ function TrayRow({ title, color, meta, plannerOnly = false, pressed, lifted, onP
           </button>
         )}
         {onRemove && (
-          <button type="button" onPointerDown={keepStill} onClick={onRemove} title="Remove from the planner" aria-label={`Remove ${title}`} className={`${action} hover:text-danger-500`}>
+          <button type="button" onPointerDown={keepStill} onClick={onRemove} title="Remove from the agenda" aria-label={`Remove ${title}`} className={`${action} hover:text-danger-500`}>
             <CloseIcon className="h-3.5 w-3.5" />
           </button>
         )}
@@ -846,7 +846,7 @@ function PlanBlock({ block, style, compact, pressed, flash, ghost = false, onPoi
           <p className={`truncate text-caption font-semibold ${block.done ? "line-through" : ""}`}>{block.title}</p>
           <p className={`truncate text-caption ${block.done ? "text-slate-400" : "text-slate-500"}`}>
             {formatClock(block.startMinutes)} – {formatClock(block.endMinutes)}
-            {!block.todo && !compact && <span className="ml-1">· planner only</span>}
+            {!block.todo && !compact && <span className="ml-1">· agenda only</span>}
           </p>
         </div>
         <button

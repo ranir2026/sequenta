@@ -20,8 +20,8 @@ const GROUPS = [
   {
     title: "Planning",
     items: [
-      { id: "today", title: "Today", detail: "Your plan for today at the edge of the screen. Type a task with its time, like Study 3-5pm.", where: { desktop: "The date tab on the right edge", mobile: null }, keys: "toggleToday", open: "today" },
-      { id: "dayPlanner", title: "Day planner", detail: "Drag tasks onto the hours of any day to plan when you'll do them.", where: { desktop: "Planner, Day", mobile: null }, keys: "openPlanner", open: "planner" },
+      { id: "today", title: "Today", detail: "Today's agenda at the edge of the screen. Type a task with its time, like Study 3-5pm.", where: { desktop: "The date tab on the right edge", mobile: null }, keys: "toggleToday", open: "today" },
+      { id: "dayPlanner", title: "Agenda", detail: "Drag tasks onto the hours of any day to plan when you'll do them.", where: { desktop: "Planner, Agenda", mobile: null }, keys: "openPlanner", open: "planner" },
       { id: "projects", title: "Projects and milestones", detail: "Lay out a big assignment over weeks: milestones with deadlines, and the tasks toward each. A milestone completes when its tasks do. Mark a project done to put it away under Completed. A deleted one waits in Recently deleted, at the bottom, for 30 days.", where: { desktop: "Planner, Timeline", mobile: null }, keys: "plannerSwitchTab", open: "projects" },
       { id: "calendar", title: "Calendar", detail: "Month, week and day views of everything with a date. Add straight onto a day in Month.", where: { desktop: "The calendar button above the list", mobile: "Calendar tab" }, keys: "toggleView", open: "calendar" },
       { id: "stats", title: "Stats", detail: "What's due soon and overdue, and what you finished each day. Click a count to see those tasks.", where: { desktop: "Right column", mobile: "Profile, Overview" } },

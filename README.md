@@ -102,7 +102,7 @@ There's no cookie banner because there's nothing to consent to: sequenta sets no
 
 Your data, in the app:
 
-- **Download your data** saves everything in the account as a JSON file (`src/dataExport.js`): tasks and events, categories, quick links, day plans and projects, Canvas settings, and onboarding progress.
+- **Download your data** saves everything in the account as a JSON file (`src/dataExport.js`): tasks and events, categories, quick links, agenda and projects, Canvas settings, and onboarding progress.
 - **Signing out** removes this device's copy of the account (`forgetAccountCopy` in `src/deviceData.js`), so the next person on a shared computer can't read it from storage.
 - **Deleting the account** removes it from the database and this device.
 

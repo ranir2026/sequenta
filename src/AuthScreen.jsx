@@ -364,7 +364,7 @@ export default function AuthScreen({ notice = null }) {
             Every deadline, in one calm list.
           </h1>
           <p className="mx-auto mt-3 max-w-sm text-[15px] leading-relaxed text-pretty text-slate-500 lg:mx-0 lg:mt-5 lg:max-w-md lg:text-base">
-            Tasks, day plans, timelines and a calendar, with your Canvas assignments brought in for you. Synced across your devices.
+            Tasks, an agenda, timelines and a calendar, with your Canvas assignments brought in for you. Synced across your devices.
           </p>
           <LandingPreview className="auth-rise mt-10 hidden max-w-md lg:block" style={{ "--rise-delay": "160ms" }} />
         </section>

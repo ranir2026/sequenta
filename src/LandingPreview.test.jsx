@@ -49,18 +49,18 @@ describe("Moving through the views by itself", () => {
   const shown = () => screen.getAllByRole("radio").find((radio) => radio.getAttribute("aria-checked") === "true").textContent;
   const wait = (ms) => act(() => vi.advanceTimersByTime(ms));
 
-  it("moves on every five seconds, back to the list after the calendar, without reading each caption out", () => {
+  it("moves on every three seconds, back to the list after the calendar, without reading each caption out", () => {
     const { container } = render(<LandingPreview />);
     expect(container.querySelector("[aria-live]").getAttribute("aria-live")).toBe("off");
-    wait(4999);
+    wait(2999);
     expect(shown()).toBe("List");
     wait(1);
     expect(shown()).toBe("Day plan");
-    wait(5000);
+    wait(3000);
     expect(shown()).toBe("Timeline");
-    wait(5000);
+    wait(3000);
     expect(shown()).toBe("Calendar");
-    wait(5000);
+    wait(3000);
     expect(shown()).toBe("List");
   });
 
@@ -82,7 +82,7 @@ describe("Moving through the views by itself", () => {
     wait(20000);
     expect(shown()).toBe("List");
     fireEvent.mouseLeave(root);
-    wait(5000);
+    wait(3000);
     expect(shown()).toBe("Day plan");
 
     act(() => screen.getByRole("radio", { name: "Timeline" }).focus());
@@ -93,7 +93,7 @@ describe("Moving through the views by itself", () => {
     wait(20000);
     expect(shown()).toBe("Day plan");
     act(() => screen.getByRole("radio", { name: "Calendar" }).blur());
-    wait(5000);
+    wait(3000);
     expect(shown()).toBe("Timeline");
   });
 

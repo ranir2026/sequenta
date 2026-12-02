@@ -277,7 +277,7 @@ const PANELS = { list: ListView, day: DayView, timeline: TimelineView, calendar:
 // Until someone picks a view, the picture moves on to the next one every few seconds. It holds
 // still while the pointer or keyboard focus is on it, stops for good at the first pick, and
 // doesn't start for anyone who has asked their device for less motion.
-const AUTO_ADVANCE_MS = 5000;
+const AUTO_ADVANCE_MS = 3000;
 const prefersLessMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 // On a phone the picture is hidden, so there's nothing to move
 const onScreen = (element) => !element?.checkVisibility || element.checkVisibility();

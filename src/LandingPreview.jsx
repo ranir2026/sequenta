@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import SegmentedControl from "./SegmentedControl";
 import TodoItem from "./TodoItem";
 import { courseChipStyle } from "./courseColors";
@@ -274,20 +274,57 @@ function CalendarView({ today }) {
 
 const PANELS = { list: ListView, day: DayView, timeline: TimelineView, calendar: CalendarView };
 
+// Until someone picks a view, the picture moves on to the next one every few seconds. It holds
+// still while the pointer or keyboard focus is on it, stops for good at the first pick, and
+// doesn't start for anyone who has asked their device for less motion.
+const AUTO_ADVANCE_MS = 5000;
+const prefersLessMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+// On a phone the picture is hidden, so there's nothing to move
+const onScreen = (element) => !element?.checkVisibility || element.checkVisibility();
+
 export default function LandingPreview({ className = "", style }) {
   const [view, setView] = useState("list");
   const [today] = useState(() => toDateKey(new Date()));
+  const [touring, setTouring] = useState(() => !prefersLessMotion());
+  const [held, setHeld] = useState({ pointer: false, focus: false });
+  const rootRef = useRef(null);
+  const paused = held.pointer || held.focus;
+
+  useEffect(() => {
+    if (!touring || paused) return undefined;
+    const timer = setInterval(() => {
+      if (document.hidden || !onScreen(rootRef.current)) return;
+      setView((current) => VIEWS[(VIEWS.findIndex((item) => item.id === current) + 1) % VIEWS.length].id);
+    }, AUTO_ADVANCE_MS);
+    return () => clearInterval(timer);
+  }, [touring, paused]);
+
+  function pick(id) {
+    setTouring(false);
+    setView(id);
+  }
+
+  const hold = (key, value) => setHeld((current) => (current[key] === value ? current : { ...current, [key]: value }));
   const Panel = PANELS[view];
   const caption = VIEWS.find((item) => item.id === view).caption;
   return (
-    <div className={className} style={style}>
-      <SegmentedControl label="Preview the app" options={VIEWS} value={view} onChange={setView} className="grid w-full" segmentClassName="px-2 py-1 text-[13px] normal-case!" />
+    <div
+      ref={rootRef}
+      className={className}
+      style={style}
+      onMouseEnter={() => hold("pointer", true)}
+      onMouseLeave={() => hold("pointer", false)}
+      onFocus={() => hold("focus", true)}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) hold("focus", false); }}
+    >
+      <SegmentedControl label="Preview the app" options={VIEWS} value={view} onChange={pick} className="grid w-full" segmentClassName="px-2 py-1 text-[13px] normal-case!" />
       <div inert aria-hidden="true" className="landing-preview mt-3 h-72 overflow-hidden rounded-2xl p-3">
         <div key={view} className="auth-swap h-full">
           <Panel today={today} />
         </div>
       </div>
-      <p className="mt-2.5 text-[13px] text-slate-500" aria-live="polite"><span key={view} className="auth-swap block">{caption}</span></p>
+      {/* Read out only when someone picks a view, not every few seconds while it moves on by itself */}
+      <p className="mt-2.5 text-[13px] text-slate-500" aria-live={touring ? "off" : "polite"}><span key={view} className="auth-swap block">{caption}</span></p>
     </div>
   );
 }

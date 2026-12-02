@@ -104,7 +104,7 @@ They're linked in three places, so a new user meets none of them as a hurdle:
 - **The sign-in page's footer** has Privacy, Terms, Cookies and Contact.
 - **Privacy and your data** in the app links all three, beside Download your data and Delete account.
 
-There's no cookie banner because there's nothing to consent to: sequenta sets no cookies, and the browser storage it uses (sign-in, the device copy of the account, device settings) is strictly necessary, which needs no consent under the ePrivacy rules or GDPR. Inter is served with the site, so no page loads anything from Google or anyone else.
+There's no cookie banner because there's nothing to consent to: sequenta sets no cookies, and the browser storage it uses (sign-in, the device copy of the account, device settings) is strictly necessary, which needs no consent under the ePrivacy rules or GDPR. Public Sans, the typeface, is served with the site, so no page loads anything from Google or anyone else.
 
 Your data, in the app:
 
@@ -123,7 +123,7 @@ axe-core finds no WCAG 2.2 AA problems on sign in, Create account (with and with
 
 The keybind buttons are named by the keys they show, so a voice-control user can say what they see. The Terms state the WCAG 2.2 AA aim and how to report a problem.
 
-The app icon was made for sequenta with Google Gemini, whose terms leave ownership of what it makes with the user. The leftover Vite template images, which included other companies' logos, are gone. The only other artwork is Inter, under the SIL Open Font License, credited in the Terms.
+The app icon was made for sequenta with Google Gemini, whose terms leave ownership of what it makes with the user. The leftover Vite template images, which included other companies' logos, are gone. The only other artwork is the Public Sans typeface, under the SIL Open Font License, credited in the Terms.
 
 ## Security
 

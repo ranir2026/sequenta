@@ -66,9 +66,68 @@ function diamondColor(course, project) {
 // A milestone's tasks in one card: the milestone heads it (click to edit), and each task is a slim
 // row with its checkbox and only the chips that differ from task to task. Category and project are
 // shared, so they're said once, by the card's accent and header.
-export function MilestoneCard({ milestone, tasks, course, project, onToggle, onDelete, onEdit, selectedId }) {
+export function MilestoneCard({ milestone, tasks, course, project, onToggle, onDelete, onEdit, selectedId, mobile = false, leavesOnComplete }) {
   const due = dueLabel(milestone, false);
   const progress = milestone.progress;
+  const dueChip = milestone.completed
+    ? <span className={`${SMALL_CHIP} bg-success-500/10 text-success-600`}>Reached</span>
+    : due && <span className={`${SMALL_CHIP} ${due.tone}`}>{due.text}</span>;
+  const progressMeter = progress?.total > 0 && (
+    <span className="flex items-center gap-1.5 text-caption text-slate-500 tabular-nums" title={`${progress.done} of ${progress.total} tasks done`}>
+      <span className="h-1 w-8 overflow-hidden rounded-full bg-slate-100">
+        <span className="block h-full rounded-full bg-success-500" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
+      </span>
+      {progress.done}/{progress.total}
+    </span>
+  );
+  const diamond = (
+    <span
+      className={`h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px] border-2 ${milestone.completed ? "border-success-500 bg-success-500" : ""}`}
+      style={milestone.completed ? undefined : { borderColor: diamondColor(course, project) }}
+    />
+  );
+
+  // On a phone the header takes two lines (name and when; project and progress), and each task is a
+  // full-size phone row without its own stripe: big check target, swipe left to delete
+  if (mobile) {
+    return (
+      <li className="milestone-card-mobile" style={courseAccentStyle(course)}>
+        <button type="button" onClick={() => onEdit(milestone)} aria-label={`Edit milestone ${milestone.title}`} className="milestone-head-mobile">
+          <span className="mt-[5px] flex shrink-0">{diamond}</span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-2">
+              <span className="milestone-title-mobile min-w-0 flex-1 truncate">{milestone.title}</span>
+              {dueChip}
+            </span>
+            {(project || progressMeter) && (
+              <span className="mt-1 flex items-center gap-2">
+                {project && <span className="min-w-0 flex-1 truncate text-xs text-slate-500">▸ {project.name}</span>}
+                <span className="ml-auto shrink-0">{progressMeter}</span>
+              </span>
+            )}
+          </span>
+        </button>
+        <ul className="milestone-tasks-mobile">
+          {tasks.map((task) => (
+            <TodoItem
+              key={task.id}
+              mobile
+              compact
+              hideCourse
+              todo={task}
+              course={course}
+              leavesOnComplete={leavesOnComplete?.(task) ?? false}
+              onToggle={onToggle}
+              onDelete={onDelete}
+              onEdit={onEdit}
+              selected={task.id === selectedId}
+            />
+          ))}
+        </ul>
+      </li>
+    );
+  }
+
   return (
     <li data-flip-key={`milestone:${milestone.id}`} className="overflow-hidden rounded-xl border border-l-4 border-slate-200 bg-white transition-shadow hover:shadow-sm" style={courseAccentStyle(course)}>
       <button
@@ -78,24 +137,12 @@ export function MilestoneCard({ milestone, tasks, course, project, onToggle, onD
         title={`Edit milestone ${milestone.title}`}
         className="row-press milestone-head flex w-full min-w-0 items-center gap-2 px-3.5 pt-2.5 pb-2 text-left transition-colors hover:bg-slate-50/70"
       >
-        <span
-          className={`h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px] border-2 ${milestone.completed ? "border-success-500 bg-success-500" : ""}`}
-          style={milestone.completed ? undefined : { borderColor: diamondColor(course, project) }}
-        />
+        {diamond}
         <span className="min-w-0 truncate text-xs font-semibold text-slate-700">{milestone.title}</span>
         {project && <span className="min-w-0 truncate text-caption text-slate-400">▸ {project.name}</span>}
         <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-1">
-          {milestone.completed
-            ? <span className={`${SMALL_CHIP} bg-success-500/10 text-success-600`}>Reached</span>
-            : due && <span className={`${SMALL_CHIP} ${due.tone}`}>{due.text}</span>}
-          {progress?.total > 0 && (
-            <span className="flex items-center gap-1.5 text-caption text-slate-500 tabular-nums" title={`${progress.done} of ${progress.total} tasks done`}>
-              <span className="h-1 w-8 overflow-hidden rounded-full bg-slate-100">
-                <span className="block h-full rounded-full bg-success-500" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
-              </span>
-              {progress.done}/{progress.total}
-            </span>
-          )}
+          {dueChip}
+          {progressMeter}
         </span>
       </button>
       <ul className="divide-y divide-slate-100 border-t border-slate-100">
@@ -173,7 +220,8 @@ function CompactTaskRow({ todo, onToggle, onDelete, onEdit, selected }) {
 // hideCourse: the list is already grouped by category (header + accent stripe), so the chip would say it a third time.
 // preview: drawn in the editor to show how the row will look, so it leaves out what only a list row
 // needs (its delete actions, and the ids the list uses to find and animate its rows)
-export default function TodoItem({ todo, course, project, onToggle, onDelete, onEdit, selected, mobile = false, leavesOnComplete = false, hideCourse = false, preview = false }) {
+// compact (phone only): a row inside a milestone's card, which carries the stripe for all its rows
+export default function TodoItem({ todo, course, project, onToggle, onDelete, onEdit, selected, mobile = false, compact = false, leavesOnComplete = false, hideCourse = false, preview = false }) {
   const isEvent = todo.type === "event";
   const isMilestone = todo.type === "milestone";
   const { enabled: canvasOn } = useContext(CanvasActionsContext);
@@ -354,8 +402,8 @@ export default function TodoItem({ todo, course, project, onToggle, onDelete, on
         <div
           ref={surfaceRef}
           {...(preview ? {} : swipeHandlers)}
-          className={`task-row-mobile flex items-start gap-3 border-l-4 ${selected ? "ring-2 ring-[var(--tint)]/30" : ""}`}
-          style={courseAccentStyle(course)}
+          className={`task-row-mobile flex items-start gap-3 ${compact ? "" : "border-l-4"} ${selected ? "ring-2 ring-[var(--tint)]/30" : ""}`}
+          style={compact ? undefined : courseAccentStyle(course)}
         >
           {toggleButton}
           {details}

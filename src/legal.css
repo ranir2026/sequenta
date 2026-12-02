@@ -1,6 +1,6 @@
 /* The Privacy Policy, Terms and Cookie Policy pages (privacy/, terms/, cookies/). Plain pages with
    no script, readable signed out. Same font and colors as the app; every text color meets WCAG AA. */
-@import "@fontsource-variable/inter/opsz.css";
+@import "@fontsource-variable/public-sans/wght.css";
 
 :root {
   color-scheme: light;
@@ -17,7 +17,7 @@ body {
   margin: 0;
   background: #f8fafc;
   color: var(--body);
-  font-family: "Inter Variable", system-ui, sans-serif;
+  font-family: "Public Sans Variable", system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;

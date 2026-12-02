@@ -56,7 +56,7 @@ const STYLES = {
     dangerSolid: "rounded-lg bg-danger-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-danger-500",
   },
   mobile: {
-    label: "mb-1.5 block text-[13px] font-medium text-slate-500",
+    label: "mb-1.5 block text-subhead font-medium text-slate-500",
     input: "mobile-sheet-field",
     title: "mobile-sheet-field font-medium",
     textarea: "mobile-sheet-field resize-none leading-snug",
@@ -72,15 +72,15 @@ const STYLES = {
     group: "mt-5 border-t border-slate-100 pt-5",
     slot: "flex min-h-12 w-full items-center justify-center gap-1.5 rounded-[var(--mobile-radius-control)] border border-dashed border-slate-300 text-[15px] text-slate-500",
     link: "inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-[var(--tint)]",
-    remove: "mobile-hit text-[13px] font-medium text-slate-400",
-    hint: "text-[13px] text-slate-400",
-    error: "mt-1.5 text-[13px] text-danger-600",
+    remove: "mobile-hit text-subhead font-medium text-slate-400",
+    hint: "text-subhead text-slate-400",
+    error: "mt-1.5 text-subhead text-danger-600",
     day: "h-11 w-11 text-sm",
     dayOn: "bg-[var(--tint)] text-white",
     dayOff: "bg-slate-100 text-slate-600",
     row: "text-[15px] text-slate-800",
     segmented: "grid w-44",
-    segment: "px-2 py-1.5 text-[13px]",
+    segment: "px-2 py-1.5 text-subhead",
     primary: "mobile-sheet-primary",
     secondary: "mobile-sheet-secondary",
     outline: "mobile-sheet-secondary",
@@ -398,7 +398,7 @@ export default function EditItemModal({ item, courses, projects = [], milestones
 
   const body = (
     <>
-      {mobile && subtitle && <p id={id("subtitle")} className="-mt-2 mb-4 text-[13px] text-slate-500">{subtitle}</p>}
+      {mobile && subtitle && <p id={id("subtitle")} className="-mt-2 mb-4 text-subhead text-slate-500">{subtitle}</p>}
       {mobile && <div className="mb-5">{previewRow}</div>}
       {tip && storedRepeats && <Tip mobile={mobile} className={mobile ? "mb-5" : "mb-4"} onDismiss={tip.onDismiss}>{tip.text}</Tip>}
       {current.canvas && (

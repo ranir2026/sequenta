@@ -65,7 +65,7 @@ export default function NewPasswordScreen({ email, onDone }) {
               {/* For password managers: which account this new password belongs to */}
               {email && <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />}
               <div className="mt-5">
-                <label htmlFor={id("password")} className="mb-1.5 block text-[13px] font-medium text-slate-600">New password</label>
+                <label htmlFor={id("password")} className="mb-1.5 block text-subhead font-medium text-slate-600">New password</label>
                 <div className="relative">
                   <input
                     ref={fieldRef}
@@ -87,16 +87,16 @@ export default function NewPasswordScreen({ email, onDone }) {
                     onClick={() => setShowPassword((shown) => !shown)}
                     aria-pressed={showPassword}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute inset-y-1 right-1 rounded-lg px-3 text-[13px] font-semibold text-course-600 transition-colors hover:bg-course-50"
+                    className="absolute inset-y-1 right-1 rounded-lg px-3 text-subhead font-semibold text-course-600 transition-colors hover:bg-course-50"
                   >
                     {showPassword ? "Hide" : "Show"}
                   </button>
                 </div>
                 {problem
-                  ? <p id={id("error")} className="mt-1.5 text-[13px] text-danger-600">{problem}</p>
-                  : <p id={id("hint")} className="mt-1.5 text-[13px] text-slate-400">At least {MIN_PASSWORD} characters.</p>}
+                  ? <p id={id("error")} className="mt-1.5 text-subhead text-danger-600">{problem}</p>
+                  : <p id={id("hint")} className="mt-1.5 text-subhead text-slate-400">At least {MIN_PASSWORD} characters.</p>}
               </div>
-              {error && <p role="alert" className="mt-4 rounded-xl bg-danger-500/8 px-3.5 py-2.5 text-[13px] leading-snug text-danger-600">{error.text}</p>}
+              {error && <p role="alert" className="mt-4 rounded-xl bg-danger-500/8 px-3.5 py-2.5 text-subhead leading-snug text-danger-600">{error.text}</p>}
               <div className="mt-6 grid gap-1.5">
                 <button type="submit" aria-disabled={busy || undefined} className={PRIMARY}>
                   {busy && <Spinner />}

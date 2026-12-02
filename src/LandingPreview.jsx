@@ -134,7 +134,7 @@ function TimelineView({ today }) {
   return (
     <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] text-caption">
       <div>
-        <p className="h-8 pt-3.5 text-[11px] font-medium text-slate-500">Projects</p>
+        <p className="h-8 pt-3.5 text-caption font-medium text-slate-500">Projects</p>
         {rows.map((row) => (
           <div key={row.label} className="flex items-center gap-1.5 truncate pr-2" style={{ height: ROW }}>
             {row.kind === "project" && <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: row.color }} />}
@@ -317,14 +317,14 @@ export default function LandingPreview({ className = "", style }) {
       onFocus={() => hold("focus", true)}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) hold("focus", false); }}
     >
-      <SegmentedControl label="Preview the app" options={VIEWS} value={view} onChange={pick} className="grid w-full" segmentClassName="px-2 py-1 text-[13px] normal-case!" />
+      <SegmentedControl label="Preview the app" options={VIEWS} value={view} onChange={pick} className="grid w-full" segmentClassName="px-2 py-1 text-subhead normal-case!" />
       <div inert aria-hidden="true" className="landing-preview mt-3 h-72 overflow-hidden rounded-2xl p-3">
         <div key={view} className="auth-swap h-full">
           <Panel today={today} />
         </div>
       </div>
       {/* Read out only when someone picks a view, not every few seconds while it moves on by itself */}
-      <p className="mt-2.5 text-[13px] text-slate-500" aria-live={touring ? "off" : "polite"}><span key={view} className="auth-swap block">{caption}</span></p>
+      <p className="mt-2.5 text-subhead text-slate-500" aria-live={touring ? "off" : "polite"}><span key={view} className="auth-swap block">{caption}</span></p>
     </div>
   );
 }

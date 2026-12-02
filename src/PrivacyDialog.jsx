@@ -65,7 +65,7 @@ export default function PrivacyDialog({ open, mobile = false, email, canDelete, 
           <div className={mobile ? "" : "flex items-center justify-between gap-3"}>
             <div className="min-w-0">
               <p className={`font-medium text-slate-800 ${mobile ? "text-[15px]" : "text-sm"}`}>Download your data</p>
-              <p className={`text-slate-500 ${mobile ? "text-[13px]" : "text-xs"}`}>Everything in your account, as a file. It includes your Canvas link, so keep it private.</p>
+              <p className={`text-slate-500 ${mobile ? "text-subhead" : "text-xs"}`}>Everything in your account, as a file. It includes your Canvas link, so keep it private.</p>
             </div>
             <button type="button" onClick={onDownload} aria-label="Download your data" className={mobile ? "mt-3 min-h-11 w-full rounded-full bg-slate-100 text-[15px] font-semibold text-slate-700" : "shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"}>
               Download
@@ -91,7 +91,7 @@ export default function PrivacyDialog({ open, mobile = false, email, canDelete, 
               <div className={mobile ? "" : "flex items-center justify-between gap-3"}>
                 <div className="min-w-0">
                   <p className={`font-medium text-slate-800 ${mobile ? "text-[15px]" : "text-sm"}`}>Delete account</p>
-                  <p className={`truncate text-slate-500 ${mobile ? "text-[13px]" : "text-xs"}`}>{email}</p>
+                  <p className={`truncate text-slate-500 ${mobile ? "text-subhead" : "text-xs"}`}>{email}</p>
                 </div>
                 <button type="button" onClick={() => setConfirming(true)} className={mobile ? "mt-3 min-h-11 w-full rounded-full bg-danger-500/10 text-[15px] font-semibold text-danger-600" : "shrink-0 rounded-lg border border-danger-500/30 px-3 py-1.5 text-xs font-medium text-danger-600 hover:bg-danger-500/5"}>
                   Delete account…
@@ -101,7 +101,7 @@ export default function PrivacyDialog({ open, mobile = false, email, canDelete, 
           </div>
         )}
 
-        <p className={`text-slate-500 ${mobile ? "text-[13px]" : "text-xs"}`}>
+        <p className={`text-slate-500 ${mobile ? "text-subhead" : "text-xs"}`}>
           The details are in the{" "}
           {LEGAL_LINKS.map((link, index) => (
             <span key={link.id}>

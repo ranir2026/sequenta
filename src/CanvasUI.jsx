@@ -115,8 +115,8 @@ export function CanvasEditPanel({ todo, edited, onRevert, mobile = false }) {
   const words = edited.map((field) => (field === "dates" ? dates : field));
   const pronoun = words.length > 1 || words[0] === "notes" ? "them" : "it";
   const moved = !movedSeen && !todo.completed ? meta.dueMoved : null;
-  const text = mobile ? "text-[13px] leading-snug" : "text-caption";
-  const action = `${mobile ? "min-h-11 text-[13px]" : "text-caption"} shrink-0 font-semibold hover:underline`;
+  const text = mobile ? "text-subhead leading-snug" : "text-caption";
+  const action = `${mobile ? "min-h-11 text-subhead" : "text-caption"} shrink-0 font-semibold hover:underline`;
   const dismissMoved = () => {
     setMovedSeen(true);
     dismissDueMoved(todo.id);

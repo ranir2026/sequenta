@@ -222,7 +222,7 @@ const CalendarView = forwardRef(function CalendarView({ todos, courseMap, mode, 
   // An empty calendar says what lands on it and how to put something there
   const nothingDated = !todos.some((todo) => todo.dueDate);
   const emptyNote = nothingDated && (
-    <div role="note" className={`mb-3 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-course-100 bg-course-50 text-slate-700 ${compact ? "px-3.5 py-2.5 text-[13px]" : "px-3 py-2 text-xs"}`}>
+    <div role="note" className={`mb-3 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-course-100 bg-course-50 text-slate-700 ${compact ? "px-3.5 py-2.5 text-subhead" : "px-3 py-2 text-xs"}`}>
       <p className="min-w-0 flex-1 leading-snug">
         Anything with a date lands here: tasks on the day they're due, events at their time.
         {compact ? " Add one with the + button." : " In Month, hover a day and click + to add straight onto it."}
@@ -379,7 +379,7 @@ function MonthGrid({ compact, cells, todos, occByDay, courseMap, onEdit, onQuick
                   <button
                     key={t.id}
                     onClick={(event) => { event.stopPropagation(); onEdit(t); }}
-                    className={compact ? `month-chip ${chipClass(t)}` : `block w-full truncate rounded px-1 py-0.5 text-left text-[11px] ${chipClass(t)}`}
+                    className={compact ? `month-chip ${chipClass(t)}` : `block w-full truncate rounded px-1 py-0.5 text-left text-caption ${chipClass(t)}`}
                     style={courseChipStyle(courseMap[t.courseId], t.completed)}
                     title={courseMap[t.courseId]?.name ? `${t.title} (${courseMap[t.courseId].name})` : t.title}
                     aria-label={t.title}
@@ -401,7 +401,7 @@ function MonthGrid({ compact, cells, todos, occByDay, courseMap, onEdit, onQuick
                   }}
                   onBlur={() => submitQuickAdd(key)}
                   placeholder="Task"
-                  className="mt-1 w-full shrink-0 rounded border border-todo-300 px-1 py-0.5 text-[11px] outline-none"
+                  className="mt-1 w-full shrink-0 rounded border border-todo-300 px-1 py-0.5 text-caption outline-none"
                 />
               )}
             </div>
@@ -416,7 +416,7 @@ function MonthGrid({ compact, cells, todos, occByDay, courseMap, onEdit, onQuick
                     <button
                       key={`${item.id}-${toDateKey(start)}`}
                       onClick={() => onEdit(item)}
-                      className={compact ? `month-chip month-span pointer-events-auto z-10 self-start ${chipClass(item)}` : `pointer-events-auto z-10 mx-0.5 h-5 min-w-0 self-start overflow-hidden truncate rounded px-1 text-left text-[11px] shadow-sm ${chipClass(item)}`}
+                      className={compact ? `month-chip month-span pointer-events-auto z-10 self-start ${chipClass(item)}` : `pointer-events-auto z-10 mx-0.5 h-5 min-w-0 self-start overflow-hidden truncate rounded px-1 text-left text-caption shadow-sm ${chipClass(item)}`}
                       style={{ ...courseChipStyle(courseMap[item.courseId], item.completed), gridColumn: `${startIndex + 1} / ${endIndex + 2}`, gridRow: 1, transform: `translateY(${compact ? 28 + lane * 16 : 24 + lane * 20}px)` }}
                       title={item.title}
                       aria-label={item.title}
@@ -488,7 +488,7 @@ function TimeGrid({ days, todos, courseMap, occByDay, onEdit, now, compact }) {
                 <button
                   key={`${item.id}-${toDateKey(start)}`}
                   onClick={() => onEdit(item)}
-                  className={`z-10 truncate rounded px-1 py-0.5 text-left text-[11px] shadow-sm ${chipClass(item)}`}
+                  className={`z-10 truncate rounded px-1 py-0.5 text-left text-caption shadow-sm ${chipClass(item)}`}
                   style={{ ...courseChipStyle(courseMap[item.courseId], item.completed), gridColumn: `${startIndex + 1} / ${endIndex + 2}`, gridRow: lane + 1 }}
                   title={item.title}
                 >
@@ -515,7 +515,7 @@ function TimeGrid({ days, todos, courseMap, occByDay, onEdit, now, compact }) {
                       <button
                         key={t.id}
                         onClick={() => onEdit(t)}
-                        className={`block w-full truncate rounded px-1 py-0.5 text-left text-[11px] ${chipClass(t)}`}
+                        className={`block w-full truncate rounded px-1 py-0.5 text-left text-caption ${chipClass(t)}`}
                         style={courseChipStyle(courseMap[t.courseId], t.completed)}
                       >
                         {chipTitle(t)}
@@ -563,7 +563,7 @@ function TimeGrid({ days, todos, courseMap, occByDay, onEdit, now, compact }) {
                         <button
                           key={t.id}
                           onClick={() => onEdit(t)}
-                          className={`absolute left-0.5 right-0.5 overflow-hidden rounded px-1 py-0.5 text-left text-[11px] shadow-sm ${chipClass(t)}`}
+                          className={`absolute left-0.5 right-0.5 overflow-hidden rounded px-1 py-0.5 text-left text-caption shadow-sm ${chipClass(t)}`}
                           style={{ ...courseChipStyle(courseMap[t.courseId], t.completed), top, height }}
                           title={t.title}
                         >

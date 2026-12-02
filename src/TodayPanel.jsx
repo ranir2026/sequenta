@@ -400,7 +400,7 @@ function AgendaRow({ row, current, past, flash, onToggle }) {
 function DayGlyph({ date }) {
   return (
     <span className="flex w-7 flex-col overflow-hidden rounded-md border border-slate-200 bg-white text-center leading-none">
-      <span className="bg-danger-500 py-[2px] text-[11px] font-semibold text-white">{date.toLocaleDateString(undefined, { weekday: "short" })}</span>{" "}
+      <span className="bg-danger-600 py-[2px] text-caption font-semibold text-white">{date.toLocaleDateString(undefined, { weekday: "short" })}</span>{" "}
       <span className="py-[3px] text-xs font-semibold text-slate-800 tabular-nums">{date.getDate()}</span>
     </span>
   );

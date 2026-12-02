@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  /* Inter comes with the app (src/main.jsx), so the first screen doesn't wait on Google Fonts */
-  --font-sans: "Inter Variable", system-ui, sans-serif;
+  /* Public Sans comes with the app (src/main.jsx), so the first screen doesn't wait on Google Fonts */
+  --font-sans: "Public Sans Variable", system-ui, sans-serif;
 
   /* UI type scale, in rem so it follows the browser's font size. Five steps:
      caption 11 · xs 12 (footnote) · subhead 13 · sm 14 (body) · base 16 (headline).
@@ -94,7 +94,6 @@ button, a, [role="button"] {
 body {
   margin: 0;
   font-family: var(--font-sans);
-  font-optical-sizing: auto;
   background: #f8fafc;
   color: #0f172a;
   -webkit-font-smoothing: antialiased;
@@ -166,9 +165,15 @@ body {
 /* Size-specific tracking: small text opens up, large text tightens.
    In the base layer so explicit tracking-* utilities still win. */
 @layer base {
-  .text-\[10px\], .text-\[11px\], .text-caption, .text-xs { letter-spacing: 0.012em; }
+  .text-\[10px\], .text-caption, .text-xs { letter-spacing: 0.012em; }
   .text-xl, .text-2xl { letter-spacing: -0.015em; }
   .text-3xl, .text-4xl { letter-spacing: -0.025em; line-height: 1.05; }
+}
+
+/* One placeholder gray for every field, dark enough to read (4.5:1 on white). The browser's default
+   is the field's text color at half strength, which left some placeholders at 2.3:1. */
+@layer base {
+  ::placeholder { color: var(--color-slate-400); opacity: 1; }
 }
 
 /* Instant press feedback on every button */
@@ -661,6 +666,15 @@ button.press-tint:not(:disabled):active { background-color: rgb(15 23 42 / 0.05)
 .task-toggle-mobile { width: 26px; height: 26px; }
 .task-toggle-done { border-color: var(--tint); background: var(--tint); color: #fff; }
 .task-title-mobile { font-size: 16px; line-height: 1.35; letter-spacing: -0.011em; }
+/* A milestone's tasks share one card, as on a computer: the milestone heads it (tap to edit) and its
+   tasks are rows inside, each still swiped left to delete. The card carries the category stripe. */
+.milestone-card-mobile { overflow: hidden; border-left: 4px solid; border-radius: var(--mobile-radius-panel); background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); }
+.milestone-head-mobile { display: flex; width: 100%; min-height: 48px; align-items: flex-start; gap: 10px; border: 0; background: transparent; padding: 12px 16px 11px 14px; text-align: left; }
+.milestone-title-mobile { color: var(--mobile-ink); font-size: 15px; font-weight: 600; line-height: 1.3; }
+.milestone-tasks-mobile, .milestone-tasks-mobile > li + li { border-top: 1px solid #eef1f5; }
+.milestone-card-mobile .task-swipe-row, .milestone-card-mobile .task-swipe-delete { border-radius: 0; }
+.milestone-card-mobile .task-swipe-delete { inset: 0; }
+.milestone-card-mobile .task-row-mobile { border-radius: 0; box-shadow: none; padding-top: 11px; padding-bottom: 11px; }
 .task-check-pop { animation: task-check-pop 320ms cubic-bezier(0.32, 0.72, 0, 1); }
 @keyframes task-check-pop { 0% { transform: scale(.8); } 55% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @keyframes mobile-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }

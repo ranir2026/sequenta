@@ -20,7 +20,7 @@ export default function MobileAddSheet({ open, courses, onAdd, onClose, initialT
           <SegmentedControl
             label="Add mode"
             className="mb-3 grid w-full"
-            segmentClassName="px-2 py-1.5 text-[13px] normal-case"
+            segmentClassName="px-2 py-1.5 text-subhead normal-case"
             options={[{ id: "quick", label: "Quick syntax" }, { id: "manual", label: "Manual fields" }]}
             value={mode}
             onChange={setMode}

@@ -1,6 +1,10 @@
-import { forwardRef, useState } from "react";
+import { forwardRef, useId, useState } from "react";
 import { REPEAT_OPTIONS } from "./occurrences";
 import Collapsible, { Chevron } from "./Collapsible";
+import { CheckIcon } from "./icons";
+
+// A row's name, above it: the fields show only "mm/dd/yyyy" and "--:-- --", which don't say what they're for
+const ROW_LABEL = "mb-1 block px-0.5 text-caption font-medium text-slate-500";
 
 // Pass onToggleCollapsed to give the form a header that collapses it; without it the form is always open
 const AddTodoForm = forwardRef(function AddTodoForm({ courses, onAdd, collapsed = false, onToggleCollapsed }, ref) {
@@ -19,6 +23,9 @@ const AddTodoForm = forwardRef(function AddTodoForm({ courses, onAdd, collapsed 
   // The remembered category may have been archived or deleted since it was picked
   const selectedCourseId = courses.some((c) => c.id === courseId) ? courseId : courses[0]?.id ?? "";
   const open = !onToggleCollapsed || !collapsed;
+  const fieldId = useId();
+  const isEvent = type === "event";
+  const urgent = priority === "urgent";
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -84,7 +91,8 @@ const AddTodoForm = forwardRef(function AddTodoForm({ courses, onAdd, collapsed 
         ref={ref}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder={type === "event" ? "Add an event..." : "Add a task..."}
+        placeholder={isEvent ? "Add an event..." : "Add a task..."}
+        aria-label={isEvent ? "Event name" : "Task name"}
         className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm field-tint outline-none"
       />
       <select
@@ -97,48 +105,56 @@ const AddTodoForm = forwardRef(function AddTodoForm({ courses, onAdd, collapsed 
           <option key={c.id} value={c.id}>{c.name}</option>
         ))}
       </select>
-      <div className="flex items-center gap-1.5">
-        <input
-          type="date"
-          value={dueDate}
-          onChange={(e) => setDueDate(e.target.value)}
-          title={type === "event" ? "Event date" : "Due date"}
-          className="w-full min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-600 field-tint outline-none"
-        />
-        {type === "event" && (
-          <>
-            <span className="text-xs text-slate-400">to</span>
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              title="Event end date (optional, for multi-day events)"
-              className="w-full min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-600 field-tint outline-none"
-            />
-          </>
-        )}
+      <div>
+        <label htmlFor={`${fieldId}-date`} className={ROW_LABEL}>{isEvent ? "Date" : "Due"}</label>
+        <div className="flex items-center gap-1.5">
+          <input
+            id={`${fieldId}-date`}
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            className="w-full min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-600 field-tint outline-none"
+          />
+          {isEvent && (
+            <>
+              <span className="text-xs text-slate-500" aria-hidden="true">to</span>
+              <input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                aria-label="End date (optional)"
+                title="For an event over several days"
+                className="w-full min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-600 field-tint outline-none"
+              />
+            </>
+          )}
+        </div>
       </div>
-      <div className="flex items-center gap-1.5">
-        <input
-          type="time"
-          value={startTime}
-          onChange={(e) => setStartTime(e.target.value)}
-          title="Start time (optional)"
-          className="w-full min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-600 field-tint outline-none"
-        />
-        <span className="text-xs text-slate-400">to</span>
-        <input
-          type="time"
-          value={endTime}
-          onChange={(e) => setEndTime(e.target.value)}
-          title="End time (optional)"
-          className="w-full min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-600 field-tint outline-none"
-        />
+      <div>
+        <label htmlFor={`${fieldId}-time`} className={ROW_LABEL}>Time</label>
+        <div className="flex items-center gap-1.5">
+          <input
+            id={`${fieldId}-time`}
+            type="time"
+            value={startTime}
+            onChange={(e) => setStartTime(e.target.value)}
+            className="w-full min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-600 field-tint outline-none"
+          />
+          <span className="text-xs text-slate-500" aria-hidden="true">to</span>
+          <input
+            type="time"
+            value={endTime}
+            onChange={(e) => setEndTime(e.target.value)}
+            aria-label="End time (optional)"
+            className="w-full min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-600 field-tint outline-none"
+          />
+        </div>
       </div>
       <textarea
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         placeholder="Notes (optional)"
+        aria-label="Notes"
         rows={2}
         className="w-full resize-none rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-600 field-tint outline-none"
       />
@@ -159,13 +175,16 @@ const AddTodoForm = forwardRef(function AddTodoForm({ courses, onAdd, collapsed 
         </div>
       )}
       <div className="flex items-center gap-1.5">
+        {/* A toggle: pressed is said to screen readers, and shown with a check, not by tint alone */}
         <button
           type="button"
-          onClick={() => setPriority(priority === "urgent" ? "normal" : "urgent")}
-          className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-            priority === "urgent" ? "bg-urgent-100 text-urgent-700" : "bg-slate-100 text-slate-500"
+          aria-pressed={urgent}
+          onClick={() => setPriority(urgent ? "normal" : "urgent")}
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+            urgent ? "bg-urgent-100 text-urgent-700 ring-1 ring-urgent-300 ring-inset" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
           }`}
         >
+          {urgent && <CheckIcon className="h-3.5 w-3.5" />}
           Urgent
         </button>
         <button

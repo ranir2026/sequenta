@@ -37,3 +37,8 @@ supabase/.branches
 # Only the scrubbed fixtures may be committed.
 *.ics
 !src/__fixtures__/canvas/*.ics
+
+# Impeccable (design skill) files: kept local, not committed
+.impeccable/
+PRODUCT.md
+DESIGN.md

@@ -185,21 +185,22 @@ export default function AuthScreen({ notice = null }) {
   }
 
   const errorBox = error && (
-    <p role="alert" className="rounded-xl bg-danger-500/8 px-3.5 py-2.5 text-[13px] leading-snug text-danger-600">
+    <p role="alert" className="rounded-xl bg-danger-500/8 px-3.5 py-2.5 text-subhead leading-snug text-danger-600">
       {error.text} {errorAction()}
     </p>
   );
 
   const form = (
     <>
-      <SegmentedControl label="Sign in or create an account" options={MODES} value={mode} onChange={switchMode} className="grid w-full" segmentClassName="px-2 py-1.5 text-[13px] normal-case!" />
+      <SegmentedControl label="Sign in or create an account" options={MODES} value={mode} onChange={switchMode} className="grid w-full" segmentClassName="px-2 py-1.5 text-subhead normal-case!" />
       <div key={mode} className="auth-swap mt-6">
-        <h2 id={id("heading")} className="text-xl font-semibold text-slate-900">{signingUp ? "Create your account" : "Sign in"}</h2>
-        <p className="mt-1 text-sm text-slate-500">{signingUp ? "Your tasks stay in sync across your devices." : "Sign in to pick up where you left off."}</p>
+        {/* The tab above already says it; the heading stays for screen readers and names the form */}
+        <h2 id={id("heading")} className="sr-only">{signingUp ? "Create your account" : "Sign in"}</h2>
+        <p className="text-sm text-slate-500">{signingUp ? "Your tasks stay in sync across your devices." : "Sign in to pick up where you left off."}</p>
       </div>
       <form onSubmit={submit} noValidate aria-labelledby={id("heading")} className="mt-5 space-y-4">
         <div>
-          <label htmlFor={id("email")} className="mb-1.5 block text-[13px] font-medium text-slate-600">Email</label>
+          <label htmlFor={id("email")} className="mb-1.5 block text-subhead font-medium text-slate-600">Email</label>
           <input
             ref={emailRef}
             id={id("email")}
@@ -217,12 +218,12 @@ export default function AuthScreen({ notice = null }) {
             aria-describedby={errors.email ? id("email-error") : undefined}
             className={FIELD}
           />
-          {errors.email && <p id={id("email-error")} className="mt-1.5 text-[13px] text-danger-600">{errors.email}</p>}
+          {errors.email && <p id={id("email-error")} className="mt-1.5 text-subhead text-danger-600">{errors.email}</p>}
         </div>
         <div>
           <div className="mb-1.5 flex items-baseline justify-between gap-3">
-            <label htmlFor={id("password")} className="block text-[13px] font-medium text-slate-600">Password</label>
-            {!signingUp && passwordResetEnabled() && <button type="button" onClick={startReset} className={`rounded text-[13px] font-medium text-course-600 hover:text-course-700 ${FOCUS}`}>Forgot password?</button>}
+            <label htmlFor={id("password")} className="block text-subhead font-medium text-slate-600">Password</label>
+            {!signingUp && passwordResetEnabled() && <button type="button" onClick={startReset} className={`rounded text-subhead font-medium text-course-600 hover:text-course-700 ${FOCUS}`}>Forgot password?</button>}
           </div>
           <div className="relative">
             <input
@@ -244,14 +245,14 @@ export default function AuthScreen({ notice = null }) {
               onClick={() => setShowPassword((shown) => !shown)}
               aria-pressed={showPassword}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute inset-y-1 right-1 rounded-lg px-3 text-[13px] font-semibold text-course-600 transition-colors hover:bg-course-50"
+              className="absolute inset-y-1 right-1 rounded-lg px-3 text-subhead font-semibold text-course-600 transition-colors hover:bg-course-50"
             >
               {showPassword ? "Hide" : "Show"}
             </button>
           </div>
           {errors.password
-            ? <p id={id("password-error")} className="mt-1.5 text-[13px] text-danger-600">{errors.password}</p>
-            : signingUp && <p id={id("password-hint")} className="mt-1.5 text-[13px] text-slate-400">At least {MIN_PASSWORD} characters.</p>}
+            ? <p id={id("password-error")} className="mt-1.5 text-subhead text-danger-600">{errors.password}</p>
+            : signingUp && <p id={id("password-hint")} className="mt-1.5 text-subhead text-slate-400">At least {MIN_PASSWORD} characters.</p>}
         </div>
         {errorBox}
         <button type="submit" aria-disabled={busy || undefined} className={`${PRIMARY} mt-2`}>
@@ -275,7 +276,7 @@ export default function AuthScreen({ notice = null }) {
       <p className="mt-2 text-sm leading-relaxed text-slate-500">
         We sent a link to <span className="font-medium break-all text-slate-800">{sentTo}</span>. Open it to finish creating your account.
       </p>
-      <p className="mt-3 text-[13px] text-slate-400" aria-live="polite">
+      <p className="mt-3 text-subhead text-slate-400" aria-live="polite">
         {resent ? "Sent again. It can take a minute to arrive." : "Not there? Look in spam or promotions."}
       </p>
       {error && <div className="mt-4 text-left">{errorBox}</div>}
@@ -295,7 +296,7 @@ export default function AuthScreen({ notice = null }) {
       <p className="mt-1 text-sm text-slate-500">We'll email you a link to choose a new one.</p>
       <form onSubmit={sendReset} noValidate aria-labelledby={id("reset-heading")} className="mt-5 space-y-4">
         <div>
-          <label htmlFor={id("email")} className="mb-1.5 block text-[13px] font-medium text-slate-600">Email</label>
+          <label htmlFor={id("email")} className="mb-1.5 block text-subhead font-medium text-slate-600">Email</label>
           <input
             ref={emailRef}
             id={id("email")}
@@ -313,7 +314,7 @@ export default function AuthScreen({ notice = null }) {
             aria-describedby={errors.email ? id("email-error") : undefined}
             className={FIELD}
           />
-          {errors.email && <p id={id("email-error")} className="mt-1.5 text-[13px] text-danger-600">{errors.email}</p>}
+          {errors.email && <p id={id("email-error")} className="mt-1.5 text-subhead text-danger-600">{errors.email}</p>}
         </div>
         {errorBox}
         <div className="grid gap-1.5 pt-2">
@@ -334,7 +335,7 @@ export default function AuthScreen({ notice = null }) {
       <p className="mt-2 text-sm leading-relaxed text-slate-500">
         If there's an account for <span className="font-medium break-all text-slate-800">{resetSentTo}</span>, a link to choose a new password is on its way.
       </p>
-      <p className="mt-3 text-[13px] text-slate-400" aria-live="polite">
+      <p className="mt-3 text-subhead text-slate-400" aria-live="polite">
         {resent ? "Sent again. It can take a minute to arrive." : "Not there? Look in spam or promotions."}
       </p>
       {error && <div className="mt-4 text-left">{errorBox}</div>}
@@ -370,12 +371,12 @@ export default function AuthScreen({ notice = null }) {
         </section>
 
         <section className="auth-card auth-rise mx-auto w-full max-w-sm rounded-dialog p-6 sm:p-7 lg:mx-0 lg:mt-[5.25rem] lg:justify-self-end" style={{ "--rise-delay": "80ms" }}>
-          {notice && <p role="status" className="mb-5 rounded-xl bg-slate-900/5 px-3.5 py-2.5 text-[13px] leading-snug text-slate-700">{notice}</p>}
+          {notice && <p role="status" className="mb-5 rounded-xl bg-slate-900/5 px-3.5 py-2.5 text-subhead leading-snug text-slate-700">{notice}</p>}
           {resetting ? (resetSentTo ? resetSent : resetForm) : sentTo ? checkEmail : form}
         </section>
       </div>
       <footer className="mx-auto mt-auto w-full max-w-5xl px-4 pb-8 sm:px-6 lg:mt-0 lg:px-10">
-        <nav aria-label="Policies and contact" className="flex flex-wrap justify-center gap-1 text-[13px] lg:justify-start">
+        <nav aria-label="Policies and contact" className="flex flex-wrap justify-center gap-1 text-subhead lg:justify-start">
           {LEGAL_LINKS.map((link) => (
             <a key={link.id} href={link.href} className={`rounded-md px-2 py-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 ${FOCUS}`}>{link.label}</a>
           ))}

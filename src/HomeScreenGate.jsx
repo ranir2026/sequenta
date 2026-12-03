@@ -25,6 +25,11 @@ function AddIcon() {
   );
 }
 
+// The quiet nudge toward sequenta on a computer, which is where it's best
+function DesktopNote() {
+  return <span className="font-medium text-slate-700">on a computer</span>;
+}
+
 function Step({ number, children, hint }) {
   return (
     <li className="flex gap-3.5">
@@ -67,7 +72,7 @@ function PromptScreen({ title, emailConfirmed, children }) {
 export function AddToHomeScreen({ emailConfirmed = false }) {
   return (
     <PromptScreen title="Add sequenta to your Home Screen" emailConfirmed={emailConfirmed}>
-      <p className="mt-2 text-sm leading-relaxed text-slate-500">sequenta works better outside Safari: from your Home Screen, or on the web from a computer.</p>
+      <p className="mt-2 text-sm leading-relaxed text-slate-500">On iPhone, sequenta works best from your Home Screen. It's at its best <DesktopNote />.</p>
       <ol className="mt-6 space-y-5">
         <Step number={1} hint="Don't see it? Tap ••• first.">
           Tap Share <ShareIcon />
@@ -89,6 +94,7 @@ export function AddToHomeScreen({ emailConfirmed = false }) {
 // that won't hand it over.
 export function OpenInSafari({ emailConfirmed = false }) {
   const [copy, setCopy] = useState(null); // null, "copied" or "failed"
+  const [stuck, setStuck] = useState(false); // the Safari button did nothing
   const link = pageLink();
 
   async function copyLink() {
@@ -100,13 +106,24 @@ export function OpenInSafari({ emailConfirmed = false }) {
     }
   }
 
+  // Apps with a built-in browser (Instagram, Messages links, and so on) often ignore the x-safari link and
+  // leave the page as it was. If it's still on screen a moment later, nothing opened, so say so and copy the link.
+  function openInSafari() {
+    window.setTimeout(() => {
+      if (document.visibilityState === "visible") {
+        setStuck(true);
+        copyLink();
+      }
+    }, 1200);
+  }
+
   return (
     <PromptScreen title="Open sequenta in Safari" emailConfirmed={emailConfirmed}>
-      <p className="mt-2 text-sm leading-relaxed text-slate-500">To use sequenta on iPhone, open it in Safari and add it to your Home Screen. Or use it on the web from a computer.</p>
-      <a href={safariLink()} className={`${PRIMARY} mt-6`}>Open in Safari</a>
+      <p className="mt-2 text-sm leading-relaxed text-slate-500">On iPhone, sequenta needs Safari to add it to your Home Screen. It's at its best <DesktopNote />.</p>
+      <a href={safariLink()} onClick={openInSafari} className={`${PRIMARY} mt-6`}>Open in Safari</a>
       <button type="button" onClick={copyLink} className={`${SECONDARY} mt-2`}>{copy === "copied" ? "Link copied" : "Copy link"}</button>
       <p aria-live="polite" className="mt-2 text-center text-sm leading-snug text-slate-500 empty:mt-0">
-        {copy === "copied" && "Now paste it into Safari."}
+        {copy === "copied" && (stuck ? "This app can't open Safari. The link is copied: paste it into Safari." : "Now paste it into Safari.")}
         {copy === "failed" && <>Copy this link into Safari: <span className="font-medium break-all text-slate-700 select-all">{link}</span></>}
       </p>
     </PromptScreen>

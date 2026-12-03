@@ -45,7 +45,7 @@ describe("The Home Screen gate", () => {
     onBrowser(IPHONE_SAFARI);
     renderGate();
     expect(screen.getByRole("heading", { name: "Add sequenta to your Home Screen" })).toBeTruthy();
-    expect(screen.getByText(/works better outside Safari/)).toBeTruthy();
+    expect(screen.getByText(/works best from your Home Screen/)).toBeTruthy();
     const steps = screen.getAllByRole("listitem").map((step) => step.textContent);
     expect(steps).toEqual([
       expect.stringContaining("Tap Share"),
@@ -70,7 +70,7 @@ describe("The Home Screen gate", () => {
       onBrowser(IPHONE_CHROME);
       renderGate();
       expect(screen.getByRole("heading", { name: "Open sequenta in Safari" })).toBeTruthy();
-      expect(screen.getByText(/on the web from a computer/)).toBeTruthy();
+      expect(screen.getByText("on a computer")).toBeTruthy();
       expect(screen.getByRole("link", { name: "Open in Safari" }).getAttribute("href")).toBe(`x-safari-http://${window.location.host}/`);
       expect(appIsHidden()).toBe(true);
     });
@@ -87,6 +87,25 @@ describe("The Home Screen gate", () => {
       expect(await screen.findByText("Now paste it into Safari.")).toBeTruthy();
       expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/sequenta/`);
       expect(screen.getByRole("button", { name: "Link copied" })).toBeTruthy();
+    });
+
+    it("copies the link and says so when the Safari button does nothing", async () => {
+      vi.useFakeTimers({ toFake: ["setTimeout"] });
+      try {
+        onBrowser(IPHONE_CHROME);
+        const writeText = vi.fn().mockResolvedValue();
+        withClipboard(writeText);
+        renderGate();
+        const open = screen.getByRole("link", { name: "Open in Safari" });
+        open.addEventListener("click", (e) => e.preventDefault());
+        fireEvent.click(open);
+        await vi.advanceTimersByTimeAsync(1300);
+        vi.useRealTimers();
+        expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/`);
+        expect(await screen.findByText(/can.t open Safari/)).toBeTruthy();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("shows the link to copy by hand when the browser won't copy it", async () => {

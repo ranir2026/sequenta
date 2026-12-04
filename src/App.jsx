@@ -698,7 +698,7 @@ export default function App() {
   function editItem(item) {
     const stored = todos.find((t) => t.id === item.id);
     setEditingItem(stored ? { ...stored, occurrenceDate: item.occurrenceDate } : item);
-    // Only where Delete… offers just this date
+    // Only where Skip this date is offered
     if (stored && isRepeating(stored) && item.occurrenceDate) offerTip("repeatEdit");
   }
 
@@ -1514,7 +1514,7 @@ export default function App() {
       />
       <EditItemModal
         item={editingItem}
-        tip={tipProps("repeatEdit", "To remove just this date and keep the rest, use Delete… and choose only this one.")}
+        tip={tipProps("repeatEdit", "To remove just this date and keep the rest, use Skip this date.")}
         courses={courses.filter((c) => !c.archived || c.id === editingItem?.courseId)}
         // A project marked done isn't offered for new tasks, apart from the one this is already in
         projects={planner.projects.filter((project) => !isProjectDone(project) || project.id === editingItem?.projectId)}

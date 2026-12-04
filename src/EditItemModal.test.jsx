@@ -207,6 +207,20 @@ describe("Edit item (desktop)", () => {
     expect(plain.onDelete).toHaveBeenCalledWith("t1");
   });
 
+  it("offers Skip this date for one date of a repeating item, and nowhere else", () => {
+    setViewport(false);
+    const { onSkipOccurrence, onDelete } = renderEditor(WEEKLY);
+    fireEvent.click(screen.getByRole("button", { name: "Skip this date" }));
+    expect(onSkipOccurrence).toHaveBeenCalledWith("w1", "2026-11-23");
+    expect(onDelete).not.toHaveBeenCalled();
+    cleanup();
+    renderEditor({ ...WEEKLY, occurrenceDate: null });
+    expect(screen.queryByRole("button", { name: "Skip this date" })).toBeNull();
+    cleanup();
+    renderEditor(TASK);
+    expect(screen.queryByRole("button", { name: "Skip this date" })).toBeNull();
+  });
+
   it("shows a Canvas task's link, what Canvas keeps up to date, and can put Canvas's version back", () => {
     setViewport(false);
     const { onSave } = renderEditor(CANVAS_TASK);
@@ -251,5 +265,13 @@ describe("Edit item (phone)", () => {
     cleanup();
     renderEditor({ ...WEEKLY, occurrenceDate: null });
     expect(screen.getByRole("button", { name: "Delete all repeats" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Skip/ })).toBeNull();
+  });
+
+  it("skips one date of a repeating item, naming the date", () => {
+    setViewport(true);
+    const { onSkipOccurrence } = renderEditor(WEEKLY);
+    fireEvent.click(screen.getByRole("button", { name: "Skip Mon, Nov 23" }));
+    expect(onSkipOccurrence).toHaveBeenCalledWith("w1", "2026-11-23");
   });
 });

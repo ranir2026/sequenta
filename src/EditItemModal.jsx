@@ -53,6 +53,7 @@ const STYLES = {
     secondary: "rounded-lg px-3 py-2 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700",
     outline: "rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300",
     danger: "rounded-lg px-3 py-2 text-sm font-medium text-danger-600 transition-colors hover:bg-danger-500/10",
+    quiet: "rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800",
     dangerSolid: "rounded-lg bg-danger-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-danger-500",
   },
   mobile: {
@@ -85,6 +86,7 @@ const STYLES = {
     secondary: "mobile-sheet-secondary",
     outline: "mobile-sheet-secondary",
     danger: "min-h-12 w-full rounded-full text-base font-semibold text-danger-600 active:bg-danger-500/10",
+    quiet: "min-h-12 w-full rounded-full text-base font-semibold text-slate-600 active:bg-slate-100",
     dangerSolid: "min-h-[50px] w-full rounded-full bg-danger-600 text-base font-semibold text-white",
   },
 };
@@ -353,6 +355,10 @@ export default function EditItemModal({ item, courses, projects = [], milestones
     else onClose();
   }
 
+  function skipDate() {
+    onSkipOccurrence(current.id, current.occurrenceDate);
+  }
+
   function startDelete() {
     if (canSkip) openConfirm("delete");
     else onDelete(current.id);
@@ -564,6 +570,7 @@ export default function EditItemModal({ item, courses, projects = [], milestones
 
       {mobile && (
         <div className="mt-6">
+          {canSkip && <button type="button" onClick={skipDate} className={s.quiet}>Skip {occurrenceLabel}</button>}
           <button type="button" onClick={startDelete} className={s.danger}>{deleteLabel}</button>
         </div>
       )}
@@ -582,7 +589,7 @@ export default function EditItemModal({ item, courses, projects = [], milestones
       ]
     : [
         <button key="cancel" type="button" autoFocus aria-describedby={id("prompt")} onClick={closeConfirm} className={mobile ? "min-h-11 text-[15px] font-medium text-slate-500" : s.secondary}>Cancel</button>,
-        <button key="one" type="button" onClick={() => onSkipOccurrence(current.id, current.occurrenceDate)} className={s.outline}>{mobile ? `Only ${occurrenceLabel}` : "Only this one"}</button>,
+        <button key="one" type="button" onClick={skipDate} className={s.outline}>{mobile ? `Only ${occurrenceLabel}` : "Only this one"}</button>,
         <button key="all" type="button" onClick={() => onDelete(current.id)} className={s.dangerSolid}>Every repeat</button>,
       ];
 
@@ -672,6 +679,8 @@ export default function EditItemModal({ item, courses, projects = [], milestones
             {!confirm && (
               <div className="flex items-center gap-2">
                 <button type="button" onClick={startDelete} className={`${s.danger} -ml-3`}>{deleteLabel}</button>
+                {/* Removes just this date and keeps the other repeats, with undo */}
+                {canSkip && <button type="button" onClick={skipDate} title={`Skip ${occurrenceLabel} and keep the other repeats`} className={s.quiet}>Skip this date</button>}
                 <div className="flex-1" />
                 <button type="button" onClick={requestClose} className={s.secondary}>Cancel</button>
                 <button type="submit" disabled={!canSave} className={s.primary}>Save</button>

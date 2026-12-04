@@ -37,7 +37,16 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.test.{js,jsx}', 'supabase/functions/**/*.test.js'],
+    include: ['src/**/*.test.{js,jsx}', 'supabase/*.test.js', 'supabase/functions/**/*.test.js'],
     environment: 'node',
+    // npm run test:coverage, and CI. Reported, not enforced: a threshold would fail a run for
+    // deleting a well-tested file.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{js,jsx}', 'supabase/functions/_shared/**/*.js'],
+      exclude: ['**/*.test.{js,jsx}', 'src/__fixtures__/**', 'src/main.jsx'],
+      reporter: ['text-summary', 'html', 'json-summary'],
+      reportsDirectory: 'coverage',
+    },
   },
 })

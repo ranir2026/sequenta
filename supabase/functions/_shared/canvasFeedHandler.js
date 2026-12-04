@@ -70,6 +70,16 @@ async function allowRequest({ supabaseUrl, apiKey, token, fetchImpl }) {
   }
 }
 
+// The options index.ts passes in from Deno (and the tests from Node). CI type-checks index.ts against
+// this with deno check, so a change on either side that no longer fits fails there.
+/**
+ * @param {object} options
+ * @param {(name: string) => string | undefined} options.env
+ * @param {typeof fetch} [options.fetchImpl]
+ * @param {(hostname: string, type: "A" | "AAAA") => Promise<string[]>} [options.resolveDns]
+ * @param {(message: string) => void} [options.log]
+ * @returns {(request: Request) => Promise<Response>}
+ */
 export function createCanvasFeedHandler({ env, fetchImpl = fetch, resolveDns, log = () => {} }) {
   const allowedOrigins = env("ALLOWED_ORIGINS")
     ? env("ALLOWED_ORIGINS").split(",").map((origin) => origin.trim()).filter(Boolean)

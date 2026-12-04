@@ -5,14 +5,28 @@ on:
     branches: [master]
   pull_request:
 
+# Reading the code is all any job here does: none writes to the repo or needs a secret
+permissions:
+  contents: read
+
+# A newer push to a pull request replaces its run in progress; every run on master finishes
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+# Actions are pinned to a commit, since a tag can be moved to other code; Dependabot keeps them current
 jobs:
-  build:
+  lint:
+    name: Lint and audit
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # jsdom (the UI tests) needs Node ^22.22.2 or ^24.15.0, so CI runs the same major as development
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -22,8 +36,94 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # Only what ships to browsers: dev tools never reach sequenta.me
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+  test:
+    name: Test (${{ matrix.tz }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Dates are read and shown in the device's own time zone, so the tests run in three: UTC, one with
+    # daylight saving time (23- and 25-hour days), and one far enough ahead of UTC that a date
+    # handled as UTC lands on the wrong day
+    strategy:
+      fail-fast: false
+      matrix:
+        tz: [UTC, America/New_York, Pacific/Auckland]
+    env:
+      TZ: ${{ matrix.tz }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
       - name: Test
+        if: matrix.tz != 'UTC'
         run: npm test
 
+      # Coverage once is enough: it doesn't change with the time zone
+      - name: Test, with coverage
+        if: matrix.tz == 'UTC'
+        run: npm run test:coverage
+
+      - name: Coverage summary
+        if: matrix.tz == 'UTC' && !cancelled() && hashFiles('coverage/coverage-summary.json') != ''
+        run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the coverage report
+        if: matrix.tz == 'UTC' && !cancelled() && hashFiles('coverage/coverage-summary.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 14
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Without the Supabase settings, as here, the build runs local-only, which is enough to check it
       - name: Build
         run: npm run build
+
+      - name: Check the build
+        run: npm run check:build
+
+  edge-function:
+    name: Type-check the Edge Function
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: 2.9.8
+
+      # Its logic is tested under Node; this checks the Deno wiring in index.ts against the handler.
+      # No lockfile, so the check leaves nothing behind for supabase functions deploy to pick up.
+      - name: deno check
+        working-directory: supabase/functions/canvas-feed
+        run: deno check --no-lock index.ts

@@ -1,0 +1,21 @@
+# Pull requests for dependency updates; CI runs on each. Minor and patch updates come grouped into
+# one pull request a week, so they don't pile up. ical.js is also pinned in
+# supabase/functions/canvas-feed/deno.json, which Dependabot doesn't read: a test fails until the two match.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

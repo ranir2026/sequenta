@@ -339,3 +339,14 @@ describe("canvas-feed handler", () => {
     expect(new FeedError("timeout")).toBeInstanceOf(Error);
   });
 });
+
+// These tests run the parser on the ical.js in package.json; the deployed function imports the one
+// in deno.json. Dependabot updates only package.json, so this catches the two drifting apart.
+describe("ical.js version", () => {
+  it("is the same for these tests as for the deployed function", () => {
+    const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+    const tested = read("../../../package.json").devDependencies["ical.js"];
+    const deployed = read("../canvas-feed/deno.json").imports["ical.js"];
+    expect(deployed).toBe(`npm:ical.js@${tested}`);
+  });
+});

@@ -48,6 +48,21 @@ npm run dev
 
 Create a production build with `npm run build`, check code quality with `npm run lint`, and run the tests with `npm test`.
 
+### Tests and CI
+
+`npm test` runs every test in about 6 seconds, with nothing else to install or start: the UI tests use jsdom, and `supabase/database.test.js` loads the real schema into PGlite, a Postgres that runs inside Node. `npm run test:coverage` writes a coverage report to `coverage/` (open `index.html`). `npm run check:build` checks `dist/` after a build: every page and asset in place, the CNAME, and no Supabase secret key. `npm run deploy` runs it too.
+
+CI (`.github/workflows/ci.yml`) runs on every push to master and every pull request, in four jobs:
+
+- **Lint and audit:** oxlint, and `npm audit` on the dependencies that ship to browsers.
+- **Test:** the whole suite three times, in UTC, America/New_York and Pacific/Auckland, because dates are read and shown in the device's time zone. The UTC run adds coverage, summarised on the run's page with the full report as an artifact.
+- **Build:** `npm run build`, then `npm run check:build`.
+- **Type-check the Edge Function:** `deno check` on `supabase/functions/canvas-feed/index.ts`, whose logic is tested under Node.
+
+To run the tests in another time zone, set `TZ`: `$env:TZ="Pacific/Auckland"; npm test` in PowerShell. Git Bash on Windows changes a `TZ` with a slash in it, so the tests would quietly run in local time. Dependabot (`.github/dependabot.yml`) opens a pull request each week for npm updates and each month for the Actions, which are pinned to commits.
+
+A test marked `it.fails` is a known bug: it passes while the bug is there and fails once it's fixed, which is the reminder to make it a plain `it`.
+
 ### Lighthouse
 
 Where it stood on 2026-11-29 (Lighthouse 13, the middle of three runs). "App" is a build without Supabase settings, which opens straight into the app with the starter examples; that's the only way Lighthouse can see past sign-in.
@@ -129,7 +144,7 @@ The app icon was made for sequenta with Google Gemini, whose terms leave ownersh
 
 ## Security
 
-`npm test` (and so CI) runs two files of security checks. `supabase/functions/_shared/canvasFeedSecurity.test.js` attacks the `canvas-feed` function, the only server code sequenta runs. `src/security.test.js` checks the source and the SQL files, and fails on a tripwire when a change brings in something one of the attacks below needs, such as Microsoft sign-in or 2FA, with what to get right first. `supabase/security-checks.sql` runs the database checks on the live project from the SQL editor, with the expected result beside each. Run it after changing anything in the dashboard.
+`npm test` (and so CI) runs three files of security checks. `supabase/functions/_shared/canvasFeedSecurity.test.js` attacks the `canvas-feed` function, the only server code sequenta runs. `supabase/database.test.js` runs the schema on a real Postgres and checks what each caller can do: one account can't read, change, take over or delete another's data, signed-out callers get nothing, the rate limit holds, and deleting an account takes only the caller's. It also plants each problem `supabase/security-checks.sql` looks for and makes sure the check finds it. `src/security.test.js` checks the source and the SQL files, and fails on a tripwire when a change brings in something one of the attacks below needs, such as Microsoft sign-in or 2FA, with what to get right first. `supabase/security-checks.sql` runs the database checks on the live project from the SQL editor, with the expected result beside each. Run it after changing anything in the dashboard.
 
 How sequenta stands against each attack:
 

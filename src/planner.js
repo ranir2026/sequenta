@@ -136,22 +136,19 @@ function entryClock(hours, minutes, meridiem) {
   return hours <= 23 ? hours * 60 + minutes : null;
 }
 
-export function parseTodayEntry(text) {
-  const trimmed = text.trim();
-  if (!trimmed) return { status: "empty" };
-  const match = trimmed.match(ENTRY_RANGE);
-  if (!match) return { status: ENTRY_PARTIAL.test(trimmed) ? "needs-end" : "needs-time", title: trimmed };
-
-  const title = trimmed.slice(0, match.index).trim();
+// Reads a typed time range as minutes after midnight. Each side is [hours, minutes, meridiem], as
+// typed: meridiem is "a" or "p" (any case) or missing. Returns null when either side can't be on a
+// clock. Quick add reads its ranges with this too, so both places agree on what "11-1" means.
+export function resolveTimeRange([fromHours, fromMinutes, fromMeridiem], [toHours, toMinutes, toMeridiem]) {
   const part = (hours, minutes, meridiem) => ({
     hours: Number(hours),
     minutes: Number(minutes ?? 0),
-    meridiem: meridiem?.toLowerCase(),
+    meridiem: meridiem?.[0]?.toLowerCase(),
     // "0", "09" or "14" can only be a 24-hour clock
     clock24: !meridiem && (Number(hours) === 0 || Number(hours) > 12 || hours.startsWith("0")),
   });
-  const from = part(match[1], match[2], match[3]);
-  const to = part(match[4], match[5], match[6]);
+  const from = part(fromHours, fromMinutes, fromMeridiem);
+  const to = part(toHours, toMinutes, toMeridiem);
   const at = (time, meridiem) => entryClock(time.hours, time.minutes, time.clock24 ? undefined : meridiem);
   const flip = (meridiem) => (meridiem === "a" ? "p" : "a");
 
@@ -170,9 +167,22 @@ export function parseTodayEntry(text) {
     end = at(to, half);
     if (start !== null && end !== null && end <= start && !to.clock24) end = at(to, flip(half));
   }
-  if (start === null || end === null) return { status: "invalid-time", title };
+  if (start === null || end === null) return null;
   // Running up to midnight: "11pm-12am"
   if (end === 0 && start > 0) end = 24 * 60;
+  return { start, end };
+}
+
+export function parseTodayEntry(text) {
+  const trimmed = text.trim();
+  if (!trimmed) return { status: "empty" };
+  const match = trimmed.match(ENTRY_RANGE);
+  if (!match) return { status: ENTRY_PARTIAL.test(trimmed) ? "needs-end" : "needs-time", title: trimmed };
+
+  const title = trimmed.slice(0, match.index).trim();
+  const range = resolveTimeRange([match[1], match[2], match[3]], [match[4], match[5], match[6]]);
+  if (!range) return { status: "invalid-time", title };
+  const { start, end } = range;
   if (end <= start) return { status: "backwards", title, start, end };
   if (!title) return { status: "needs-title", start, end };
   return { status: "ok", title, start, end };

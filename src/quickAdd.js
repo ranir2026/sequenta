@@ -1,3 +1,5 @@
+import { resolveTimeRange } from "./planner";
+
 const DOW = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 export const SUGGESTION_KEYWORDS = [
@@ -32,6 +34,11 @@ function combineTime(hStr, minStr, mer) {
   if (mer === "am" && h === 12) h = 0;
   if (h > 23 || min > 59) return null;
   return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+}
+
+// Minutes after midnight as "HH:MM"; the midnight a range runs up to is "00:00"
+function clockText(minutes) {
+  return `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -119,26 +126,28 @@ function extractTime(text) {
   // Not inside a dashed date like 2026-12-06, whose "12-06" would otherwise read as 12:00 to 6:00
   let m = text.match(/(?<![\d-])\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*-\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b(?!-\d)/i);
   if (m) {
-    let [, sh, smin, smer, eh, emin, emer] = m;
-    smer = (smer || emer || "").toLowerCase() || undefined;
-    emer = (emer || smer || "").toLowerCase() || undefined;
-    const startTime = combineTime(sh, smin, smer);
-    const endTime = combineTime(eh, emin, emer);
-    if (startTime) return { startTime, endTime, text: stripMatch(text, m) };
+    // Read the way the Agenda reads typed entries: "11-1pm" is 11am to 1pm, "9-5" is 9am to 5pm
+    const range = resolveTimeRange([m[1], m[2], m[3]], [m[4], m[5], m[6]]);
+    if (range) {
+      const endTime = range.end > range.start ? clockText(range.end) : null;
+      return { startTime: clockText(range.start), endTime, text: stripMatch(text, m) };
+    }
   }
 
-  m = text.match(/\b(\d{1,2}):([0-5]\d)\b/) || text.match(/\b(\d{1,2})(:([0-5]\d))?\s*(am|pm)\b/i);
+  // A time with am/pm first, so the "3:30" of "3:30 pm" isn't read on its own
+  m = text.match(/\b(\d{1,2})(?::([0-5]\d))?\s*(am|pm)\b/i) || text.match(/\b(\d{1,2}):([0-5]\d)\b/);
   if (m) {
-    const startTime = combineTime(m[1], m[2]?.length === 2 ? m[2] : m[3], m[4]);
+    const startTime = combineTime(m[1], m[2], m[3]?.toLowerCase());
     if (startTime) return { startTime, endTime: null, text: stripMatch(text, m) };
   }
 
   return { startTime: null, endTime: null, text };
 }
 
-// Category names can contain spaces, so take the most words after "@" that still start a category name
+// Category names can contain spaces, so take the most words after "@" that still start a category name.
+// The "@" has to start a word, so an email address stays in the title.
 function extractCourse(text, courses) {
-  const at = text.search(/@[A-Za-z0-9]/);
+  const at = text.search(/(?<!\S)@[A-Za-z0-9]/);
   if (at === -1) return { courseId: null, courseName: null, text };
   const words = [...text.slice(at + 1).matchAll(/[^\s@]+/g)].slice(0, 5);
   const names = courses.map((c) => ({ course: c, name: c.name.toLowerCase().replace(/\s+/g, " ") }));

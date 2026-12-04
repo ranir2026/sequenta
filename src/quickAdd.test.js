@@ -252,24 +252,33 @@ describe("parseQuickAdd: everything at once", () => {
   });
 });
 
-// Known bugs, found when these tests were written (December 2026). Each is marked it.fails, so it
-// passes while the bug is there and fails once it's fixed: then change it.fails to it.
-describe("parseQuickAdd: known bugs", () => {
-  it.fails("reads PM in capitals", () => {
+// Each of these was misread until December 2026
+describe("parseQuickAdd: times and addresses that used to be misread", () => {
+  it("reads AM and PM in capitals", () => {
     expect(parse("Call 3PM").startTime).toBe("15:00");
+    expect(parse("Call 9 AM").startTime).toBe("09:00");
+    expect(parse("Call 12AM").startTime).toBe("00:00");
   });
 
-  it.fails("reads am/pm after a space when the time has minutes", () => {
+  it("reads am/pm after a space when the time has minutes", () => {
     expect(parse("Call 3:30 pm")).toMatchObject({ startTime: "15:30", title: "Call" });
+    expect(parse("Call 3:30 PM")).toMatchObject({ startTime: "15:30", title: "Call" });
   });
 
-  it.fails("puts the end of a range after its start, as the Agenda's typed entries do", () => {
-    expect(parse("Lab 11-1pm")).toMatchObject({ startTime: "11:00", endTime: "13:00" });
-    expect(parse("Work 9-5")).toMatchObject({ startTime: "09:00", endTime: "17:00" });
+  it("puts the end of a range after its start, as the Agenda's typed entries do", () => {
+    expect(parse("Lab 11-1pm")).toMatchObject({ startTime: "11:00", endTime: "13:00", title: "Lab" });
+    expect(parse("Work 9-5")).toMatchObject({ startTime: "09:00", endTime: "17:00", title: "Work" });
+    expect(parse("Lab 2-4PM")).toMatchObject({ startTime: "14:00", endTime: "16:00" });
+    expect(parse("Party 11pm-12am")).toMatchObject({ startTime: "23:00", endTime: "00:00" });
   });
 
-  it.fails("leaves an email address in the title", () => {
+  it("keeps the start of a range that runs backwards and drops its end", () => {
+    expect(parse("Shift 14:00-13:00")).toMatchObject({ startTime: "14:00", endTime: null, title: "Shift" });
+  });
+
+  it("leaves an email address in the title", () => {
     expect(parse("Email me@example.com").title).toBe("Email me@example.com");
+    expect(parse("Email me@example.com @writing")).toMatchObject({ title: "Email me@example.com", courseId: "c2" });
   });
 });
 

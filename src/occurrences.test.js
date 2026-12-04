@@ -23,9 +23,6 @@ const day = (y, m, d, h = 0, min = 0) => new Date(y, m - 1, d, h, min);
 // The days an item lands on between two dates, inclusive
 const daysOf = (item, from, to) => Object.keys(expandRange([item], parseDateKey(from), parseDateKey(to)));
 
-// True where the clocks go forward in March 2026, as in America/New_York
-const springsForward = day(2026, 3, 1).getTimezoneOffset() !== day(2026, 3, 15).getTimezoneOffset();
-
 describe("parseDateKey", () => {
   it("reads a date key as that local day, never the day before", () => {
     const date = parseDateKey("2026-03-08");
@@ -256,18 +253,18 @@ describe("toggleOccurrence", () => {
   });
 });
 
-// Known bugs, found when these tests were written (December 2026). Each is marked it.fails where
-// it happens, so it passes while the bug is there and fails once it's fixed: then make it a plain it.
-describe("known bugs", () => {
+// Both were bugs until December 2026: a weekly task with no days repeated every day, and a repeat
+// limit counted one extra where the clocks go forward in March.
+describe("expandRange: weekly without days, and clock changes", () => {
   // Saving "Repeats weekly" without picking days stores repeatDays: null (App.jsx, EditItemModal.jsx)
-  it.fails("repeats a weekly task with no days picked on its due date's weekday, not every day", () => {
+  it("repeats a weekly task with no days picked on its due date's weekday, not every day", () => {
     const review = task({ dueDate: "2026-10-14", repeat: "weekly", repeatDays: null });
     expect(daysOf(review, "2026-10-14", "2026-10-28")).toEqual(["2026-10-14", "2026-10-21", "2026-10-28"]);
     expect(currentOccurrence({ ...review, completions: { "2026-10-14": "x" } })).toBe("2026-10-21");
   });
 
-  // Occurrences are counted as whole 24-hour spans, and the day the clocks go forward is 23 hours
-  (springsForward ? it.fails : it)("counts a repeat limit right across the spring clock change", () => {
+  // The day the clocks go forward is 23 hours long (in New York, one of the zones CI runs in)
+  it("counts a repeat limit right across the spring clock change", () => {
     expect(daysOf(task({ dueDate: "2026-03-01", repeat: "daily", repeatCount: 10 }), "2026-02-25", "2026-03-31")).toHaveLength(10);
     expect(daysOf(task({ dueDate: "2026-03-02", repeat: "weekly", repeatDays: ["mon"], repeatCount: 2 }), "2026-02-25", "2026-03-31")).toEqual([
       "2026-03-02", "2026-03-09",

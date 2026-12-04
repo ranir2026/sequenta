@@ -29,8 +29,9 @@ function getSuggestions(text, cursorPos, courses, planner = false) {
   if (!current) return [];
   const { token, start } = current;
 
-  // Keep suggesting categories past a space, since names like "Comp Sci" contain one
-  const mention = text.slice(0, cursorPos).match(/@([^@]*)$/);
+  // Keep suggesting categories past a space, since names like "Comp Sci" contain one. The "@" has
+  // to start a word, as in quickAdd.js, so typing an email address doesn't offer categories.
+  const mention = text.slice(0, cursorPos).match(/(?<!\S)@([^@]*)$/);
   if (mention) {
     const q = mention[1].toLowerCase().replace(/\s+/g, " ");
     const matches = courses.filter((c) => c.name.toLowerCase().startsWith(q) && c.name.toLowerCase() !== q.trimEnd());

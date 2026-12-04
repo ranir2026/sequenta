@@ -49,14 +49,16 @@ function matchesRepeat(item, due, cursor) {
     if (cursor < due) return false;
     if (item.repeatUntil && cursor > parseDateKey(item.repeatUntil)) return false;
 
-    const dayDifference = Math.floor((cursor - due) / 86400000);
+    // Both are local midnights, so rounding counts calendar days even across a 23- or 25-hour day
+    const dayDifference = Math.round((cursor - due) / 86400000);
     const monthDifference = (cursor.getFullYear() - due.getFullYear()) * 12 + cursor.getMonth() - due.getMonth();
     const occurrenceIndex = item.repeat === "daily" ? dayDifference : item.repeat === "weekly" ? Math.floor(dayDifference / 7) : monthDifference;
     if (item.repeatCount && occurrenceIndex >= Number(item.repeatCount)) return false;
 
     if (item.repeat === "daily") return true;
     if (item.repeat === "weekly") {
-      const repeatDays = item.repeatDays?.length ? item.repeatDays : [DOW[cursor.getDay()]];
+      // No days picked: the due date's weekday
+      const repeatDays = item.repeatDays?.length ? item.repeatDays : [DOW[due.getDay()]];
       return repeatDays.includes(DOW[cursor.getDay()]);
     }
     return cursor.getDate() === due.getDate();

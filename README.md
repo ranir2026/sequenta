@@ -2,6 +2,8 @@
 
 **Live:** https://sequenta.me
 
+![A 20-second tour of sequenta: checking off a task, typing "Lab 6 writeup fri 3pm urgent @Bio tk" into Quick add, dragging tasks onto the Agenda, and opening a project's milestones on the Timeline. The classes and tasks are made up.](docs/demo.gif)
+
 The app works locally with browser storage. To enable cross-device sync:
 
 1. Create a Supabase project.

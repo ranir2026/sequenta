@@ -72,25 +72,35 @@
 .task-links > *::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: 44px; translate: -50% -50%; }
 .task-links > :active { opacity: .6; }
 
-/* A milestone's tasks share one card, as on a computer: a band in a faint tint of the category heads
-   it (tap to edit), and its tasks are rows inside, set in from it, each still swiped left to delete */
-.milestone-card-mobile { --head-tint: color-mix(in srgb, var(--card-color) 8%, #fff); overflow: hidden; border-radius: var(--mobile-radius-panel); background: #fff; }
-.milestone-head-mobile { display: flex; width: 100%; min-height: 2.75rem; align-items: center; gap: 10px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--card-color) 18%, #fff); background: var(--head-tint); padding: 4px 14px 4px 12px; text-align: left; }
-.milestone-head-mobile:active { background: color-mix(in srgb, var(--card-color) 15%, #fff); }
+/* A milestone's tasks share one card, as on a computer: a band in the category's color heads it (tap
+   to edit), and its tasks are rows inside, set in from it, each still swiped left to delete.
+   A category can be any color, so each tone below keeps the color's hue and sets its lightness:
+   every band stands out from the gray page and the white rows alike, and what's on it stays readable. */
+.milestone-card-mobile {
+  --head-tint: oklch(from var(--card-color) .905 min(c, .05) h);
+  --head-press: oklch(from var(--card-color) .86 min(c, .065) h);
+  --head-line: oklch(from var(--card-color) .84 min(c, .065) h);
+  --head-text: oklch(from var(--card-color) .37 min(c, .07) h);
+  overflow: hidden; border-radius: var(--mobile-radius-panel); background: #fff;
+}
+.milestone-head-mobile { display: flex; width: 100%; min-height: 2.75rem; align-items: center; gap: 10px; border: 0; border-bottom: 1px solid var(--head-line); background: var(--head-tint); padding: 4px 14px 4px 12px; text-align: left; }
+.milestone-head-mobile:active { background: var(--head-press); }
 .milestone-head-mobile:focus-visible { outline-offset: -3px; }
 .milestone-mark-mobile { display: flex; width: 22px; flex: none; align-items: center; justify-content: center; }
-.milestone-mark-mobile > span { width: 11px; height: 11px; }
+/* The diamond in its own color, darkened only if it's too light for the band */
+.milestone-mark-mobile > span { width: 11px; height: 11px; border-color: oklch(from var(--mark-color) min(l, .53) c h); }
+.milestone-mark-mobile > .bg-success-500 { border-color: #15803d; background: #15803d; }
 .milestone-title-mobile { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--mobile-ink); font-size: .9375rem; font-weight: 700; line-height: 1.1875rem; letter-spacing: -0.011em; overflow-wrap: anywhere; }
 /* Darker than the rows' status colors, to read on the tint */
 .milestone-due-mobile { flex: none; font-weight: 500; }
-.milestone-due-mobile.task-meta-danger { color: #b91c1c; font-weight: 600; }
-.milestone-due-mobile.task-meta-soon { color: #9a3412; font-weight: 600; }
-.milestone-sub-mobile { display: flex; align-items: center; gap: 8px; color: #4a5365; font-size: .75rem; line-height: 1rem; }
+.milestone-due-mobile.task-meta-danger { color: #991b1b; font-weight: 600; }
+.milestone-due-mobile.task-meta-soon { color: #7c2d12; font-weight: 600; }
+.milestone-sub-mobile { display: flex; align-items: center; gap: 8px; color: var(--head-text); font-size: .75rem; line-height: 1rem; }
 .milestone-project-mobile { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.milestone-project-mobile i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; }
+.milestone-project-mobile i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: oklch(from var(--card-color) min(l, .53) c h); }
 .milestone-progress-mobile { display: flex; flex: none; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
-.milestone-progress-mobile > span { width: 24px; height: 4px; overflow: hidden; border-radius: 999px; background: rgb(15 23 42 / .12); }
-.milestone-progress-mobile > span > span { display: block; height: 100%; border-radius: 999px; background: var(--color-success-500); }
+.milestone-progress-mobile > span { width: 24px; height: 4px; overflow: hidden; border-radius: 999px; background: rgb(255 255 255 / .75); }
+.milestone-progress-mobile > span > span { display: block; height: 100%; border-radius: 999px; background: #15803d; }
 .milestone-tasks-mobile { border-radius: 0; }
 .milestone-tasks-mobile .task-row-mobile { padding-left: 24px; }
 .mobile-list.milestone-tasks-mobile .task-swipe-row + .task-swipe-row .task-row-mobile::before { left: 56px; }

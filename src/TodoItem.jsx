@@ -89,7 +89,7 @@ export function MilestoneCard({ milestone, tasks, course, project, onToggle, onD
   const diamond = (
     <span
       className={`h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px] border-2 ${milestone.completed ? "border-success-500 bg-success-500" : ""}`}
-      style={milestone.completed ? undefined : { borderColor: diamondColor(course, project) }}
+      style={milestone.completed ? undefined : mobile ? { "--mark-color": diamondColor(course, project) } : { borderColor: diamondColor(course, project) }}
     />
   );
 
@@ -110,7 +110,7 @@ export function MilestoneCard({ milestone, tasks, course, project, onToggle, onD
               <span className="milestone-sub-mobile">
                 {when && <span className={`milestone-due-mobile ${milestone.completed ? "" : tone}`}>{when}</span>}
                 <span className="milestone-project-mobile">
-                  {project ? project.name : course && !hideCourse && <><i style={{ backgroundColor: course.color }} />{course.name}</>}
+                  {project ? project.name : course && !hideCourse && <><i />{course.name}</>}
                 </span>
                 {counted && (
                   <span className="milestone-progress-mobile">

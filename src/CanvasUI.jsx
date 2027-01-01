@@ -1,9 +1,11 @@
 // Canvas's everyday surfaces: the chips on imported tasks, the dashboard card (and its mobile
 // panel), and the notice for courses that still need a category.
+import { formatDate } from "./dates";
 import { useContext, useState } from "react";
 import { hasCanvasDates, LINK_BROKEN_CODES } from "./canvasManage";
 import { CanvasActionsContext, feedStatus, formatClock } from "./canvasStatus";
 import { CloseIcon, ExternalLinkIcon, RefreshIcon, SchoolIcon } from "./icons";
+import ProfileRow from "./ProfileRow";
 
 const plural = (count, word, many = `${word}s`) => `${count} ${count === 1 ? word : many}`;
 
@@ -12,10 +14,10 @@ function formatCanvasDue(value) {
   if (!value) return "no date";
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     const [year, month, day] = value.split("-").map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return formatDate(new Date(year, month - 1, day), { month: "short", day: "numeric" });
   }
   const date = new Date(value);
-  return `${date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}, ${formatClock(date)}`;
+  return `${formatDate(date, { month: "short", day: "numeric" })}, ${formatClock(date)}`;
 }
 
 function openInNewTab(event, href) {
@@ -224,32 +226,39 @@ export function CanvasCard({ ready, canvas, sync, onConnect, onManage, onFix }) 
   );
 }
 
-// Mobile Profile panel: the same states in the mobile panel style
-export function CanvasMobilePanel({ ready, canvas, sync, onConnect, onManage, onFix }) {
+// Mobile Profile row: the same states, where the row does what there is to do next. A broken link
+// says so in words, and keeps Manage in reach under it.
+export function CanvasMobileRow({ ready, canvas, sync, onConnect, onManage, onFix }) {
   const feed = brokenFeed(canvas) ?? canvas.feeds?.[0];
   const status = feed ? feedStatus(feed, sync) : null;
   return (
-    <section className="mobile-panel">
-      <div className="mobile-panel-heading">
-        <h3>Canvas</h3>
-        <span>{feed ? plural(canvas.feeds.length, "school") : "Not connected"}</span>
-      </div>
-      {feed ? (
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-slate-800">{feed.domain}</p>
-            <p className={`truncate text-xs ${status.tone}`}>{status.text}</p>
-          </div>
-          <RefreshButton sync={sync} className="mobile-icon-button mobile-hit shrink-0 disabled:opacity-60" iconClassName="" />
-        </div>
-      ) : (
-        <p className="mobile-muted">Import assignments from your school's Canvas calendar.</p>
+    <>
+      <ProfileRow
+        icon={<SchoolIcon className="h-5 w-5" />}
+        label="Canvas"
+        onClick={!feed ? onConnect : status.broken ? () => onFix(feed.domain) : onManage}
+        disabled={!ready}
+        value={!ready ? "Loading…" : feed ? null : "Connect"}
+        detail={
+          feed ? (
+            <>
+              <span className="profile-row-detail truncate">{feed.domain}</span>
+              <span className={`profile-row-detail ${status.broken ? "font-semibold text-danger-600" : ""}`}>{canvas.feeds.length > 1 ? `${plural(canvas.feeds.length, "school")} · ` : ""}{status.text}</span>
+              {status.broken && <span className="profile-row-detail font-semibold text-course-600">Fix link</span>}
+            </>
+          ) : (
+            <span className="profile-row-detail">Import assignments from your school&apos;s Canvas calendar.</span>
+          )
+        }
+      >
+        {feed && <RefreshButton sync={sync} className="profile-row-action disabled:opacity-60" iconClassName="h-5 w-5" />}
+      </ProfileRow>
+      {feed && status.broken && (
+        <li className="profile-row">
+          <button type="button" onClick={onManage} className="profile-row-sub">Manage Canvas</button>
+        </li>
       )}
-      <button type="button" onClick={!feed ? onConnect : status.broken ? () => onFix(feed.domain) : onManage} disabled={!ready} className="mobile-panel-action disabled:opacity-50">
-        {!ready ? "Loading…" : feed ? (status.broken ? "Fix Canvas link" : "Manage Canvas") : "Connect Canvas"}
-      </button>
-      {feed && status.broken && <button type="button" onClick={onManage} className="mobile-hit mt-2 w-full text-sm font-medium text-slate-500">Manage Canvas</button>}
-    </section>
+    </>
   );
 }
 
@@ -306,7 +315,9 @@ export function CanvasCoursesNotice({ courses, onMatch, onDismiss, variant = "de
           <span className="block text-xs text-slate-500">{detail}</span>
         </span>
         <button type="button" onClick={onMatch} className="mobile-hit shrink-0 rounded-full bg-course-600 px-3.5 py-2 text-sm font-semibold text-white">Match</button>
-        <button type="button" onClick={onDismiss} className="mobile-hit -mr-1 shrink-0 px-1 text-lg leading-none text-slate-400" aria-label="Hide for now">×</button>
+        <button type="button" onClick={onDismiss} className="-mr-2 grid h-11 w-9 shrink-0 place-items-center text-slate-500" aria-label="Hide for now">
+          <CloseIcon className="h-4 w-4" />
+        </button>
       </div>
     );
   }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import ActivityHeatmap from "./ActivityHeatmap";
 
 afterEach(cleanup);
@@ -26,6 +26,15 @@ describe("ActivityHeatmap", () => {
     expect(shades.filter((shade) => shade === "heat-5")).toHaveLength(1);
     expect(shades.filter((shade) => shade === "heat-9")).toHaveLength(2);
     expect(shades).not.toContain("heat-14");
+  });
+
+  it("fills the width it has with more weeks on a phone, and keeps 13 on a computer", () => {
+    const days = (ui) => render(ui).container.querySelectorAll(".heatmap-mobile-cell").length;
+    expect(days(<ActivityHeatmap todos={[]} />)).toBe(13 * 7);
+    cleanup();
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(326);
+    expect(days(<ActivityHeatmap todos={[]} fit />)).toBe(20 * 7);
+    width.mockRestore();
   });
 
   it("shows only a few of the shades in the legend", () => {

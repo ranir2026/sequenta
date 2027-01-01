@@ -1,0 +1,199 @@
+/* The phone layout (under 768px): tokens and what every screen shares. The screens' own rules are in
+   mobile-tasks.css, mobile-sheets.css, mobile-calendar.css and mobile-profile.css, imported after this. */
+
+/* Mobile concentric corners: controls are 12px, and anything holding them adds its inset.
+   Panels and task rows share one radius: 12px + 14px panel padding, which is also the task
+   toggle's 13px radius + its 13px inset. Sheets add their 16px side padding. */
+:root {
+  --mobile-radius-control: 12px;
+  --mobile-radius-panel: calc(var(--mobile-radius-control) + 14px);
+  --mobile-radius-sheet: calc(var(--mobile-radius-control) + 16px);
+  /* The mobile palette lives here, not on .mobile-app: sheets shared with desktop (quick link,
+     Canvas) mount outside it and need the same ink and tint. One tint for every selected /
+     active state; orange stays the color of Add. */
+  --mobile-ink: #172033;
+  --tint: var(--color-course-600);
+  --tint-soft: color-mix(in srgb, var(--color-course-600) 10%, transparent);
+}
+:root { --dock-bottom: max(12px, calc(env(safe-area-inset-bottom) - 14px)); --dock-height: 54px; }
+
+.mobile-app {
+  --grouped-bg: #f2f2f7;
+  min-height: 100dvh;
+  background: var(--grouped-bg);
+  color: var(--mobile-ink);
+}
+/* The page behind the app is the same gray, so the status bar and the page never differ */
+@media (max-width: 767px) {
+  body:has(.mobile-app) { background: #f2f2f7; }
+}
+
+/* Each screen's header (src/MobileHeader.jsx). Its box keeps one height, so the content below never
+   shifts. As the screen scrolls, --collapse goes from 0 to 1 and everything moves by transform: the
+   background slides up to leave a compact bar, and the large title shrinks into it. The part left
+   behind is clear and lets taps through to the content under it. */
+.mobile-header {
+  --collapse: 0;
+  --edge: 0;
+  --header-large: 5.125rem;
+  --header-compact: 3rem;
+  --header-shift: calc(var(--header-large) - var(--header-compact));
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding-top: env(safe-area-inset-top);
+  pointer-events: none;
+}
+.mobile-header-bg {
+  position: absolute; inset: 0; z-index: -1; pointer-events: auto;
+  background: rgba(242, 242, 247, 0.8);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  transform: translateY(calc(var(--collapse) * var(--header-shift) * -1));
+}
+/* A soft shadow at the edge rather than a line, once something has scrolled under it */
+.mobile-header-bg::after {
+  content: ""; position: absolute; top: 100%; right: 0; left: 0; height: 14px; pointer-events: none;
+  background: linear-gradient(rgba(15, 23, 42, .07), rgba(15, 23, 42, 0));
+  opacity: var(--edge);
+}
+.mobile-header-bar { position: relative; height: var(--header-large); }
+.mobile-header .mobile-title {
+  position: absolute; top: .875rem; left: 20px; max-width: calc(100% - 100px); margin: 0; overflow: hidden;
+  color: var(--mobile-ink); font-size: 1.875rem; font-weight: 600; line-height: 2.0625rem; letter-spacing: -0.022em;
+  text-overflow: ellipsis; white-space: nowrap; transform-origin: left top;
+  /* 30px down to 17px, centered in the compact bar */
+  transform: translateY(calc(var(--collapse) * .04rem)) scale(calc(1 - var(--collapse) * .4333));
+  transition: opacity 200ms ease;
+}
+.mobile-date {
+  position: absolute; top: 3.25rem; left: 20px; margin: 0; color: #5b6475; font-size: .75rem; font-weight: 600; line-height: 1.125rem; white-space: nowrap;
+  opacity: calc(1 - var(--collapse) * 2.5);
+  transform: translateY(calc(var(--collapse) * -.75rem));
+}
+/* The separator dot is drawn, not typed: it is decoration, so it has no text to read or contrast */
+.mobile-date span { display: inline-block; width: 4px; height: 4px; margin: 0 6px; border-radius: 50%; background: #cbd5e1; vertical-align: middle; }
+.mobile-header-trailing {
+  position: absolute; top: calc((var(--header-large) - 34px) / 2); right: 20px; display: flex; gap: 10px; pointer-events: auto;
+  transform: translateY(calc(var(--collapse) * var(--header-shift) * -.5));
+}
+.mobile-header-extra { pointer-events: auto; transform: translateY(calc(var(--collapse) * var(--header-shift) * -1)); }
+.mobile-icon-button { display: grid; height: 34px; width: 34px; place-items: center; border: 0; border-radius: 50%; background: rgba(118, 118, 128, .12); color: #475569; }
+.mobile-icon-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+/* Two buttons at the right leave the title less room */
+.mobile-header:has(.mobile-header-trailing > :nth-child(2)) .mobile-title { max-width: calc(100% - 128px); }
+/* Search takes over the title's row: the field, then Cancel. Closed, it's clipped to a pill over the
+   search button; the clip transition retargets from the current shape, so Cancel mid-reveal reverses
+   it smoothly. It travels with the header's buttons as the header collapses. */
+.mobile-search {
+  position: absolute; top: calc((var(--header-large) - 44px) / 2); right: 16px; left: 16px; z-index: 1;
+  display: flex; height: 44px; align-items: center; gap: 12px;
+  opacity: 0; pointer-events: none;
+  /* The search button sits 48px in from this box's right edge */
+  clip-path: inset(5px 48px 5px calc(100% - 82px) round 17px);
+  translate: 0 calc(var(--collapse) * var(--header-shift) * -.5);
+  transition: clip-path 240ms cubic-bezier(0.4, 0, 0.2, 1), opacity 160ms ease 60ms;
+}
+.mobile-search.is-open {
+  opacity: 1; pointer-events: auto;
+  /* Outset so the focus ring isn't clipped */
+  clip-path: inset(-4px round calc(var(--mobile-radius-control) + 4px));
+  transition: clip-path 380ms cubic-bezier(0.32, 0.72, 0, 1), opacity 120ms ease;
+}
+.mobile-search-field { position: relative; display: flex; min-width: 0; height: 44px; flex: 1; align-items: center; gap: 8px; border: 1px solid #dbe2ea; border-radius: var(--mobile-radius-control); background: #fff; padding: 0 12px; color: #63748e; }
+.mobile-search-field:focus-within { border-color: var(--tint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-course-500) 14%, transparent); }
+.mobile-search-field > svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.mobile-search-field input { min-width: 0; height: 100%; flex: 1; border: 0; background: transparent; padding: 0; color: #172033; outline: none; -webkit-appearance: none; appearance: none; }
+.mobile-search-field input::-webkit-search-cancel-button { display: none; }
+.mobile-search-clear { display: grid; width: 20px; height: 20px; flex: none; place-items: center; border: 0; border-radius: 50%; background: #64748b; color: #fff; }
+.mobile-search-cancel { flex: none; border: 0; background: transparent; padding: 0; color: var(--tint); font-size: 1rem; font-weight: 500; line-height: 44px; }
+.mobile-search-cancel:active, .mobile-search-clear:active { opacity: .5; }
+.mobile-header-trailing, .mobile-title, .mobile-date { transition: opacity 200ms ease; }
+.mobile-header:has(.mobile-search.is-open) :is(.mobile-title, .mobile-date, .mobile-header-trailing) { opacity: 0; pointer-events: none; transition-duration: 120ms; }
+.mobile-icon-button:active { background: rgba(118, 118, 128, .24); }
+/* The space under a screen's header. The bottom clears the dock, safe area included. */
+.mobile-content { min-height: 100dvh; }
+.mobile-screen-body { padding: 12px 16px calc(var(--dock-bottom) + var(--dock-height) + 32px); }
+.mobile-group-label span { display: inline-block; height: 7px; width: 7px; border-radius: 50%; }
+.mobile-group-label { display: flex; align-items: center; gap: 7px; margin: 0 0 8px 4px; color: #5b6475; font-size: .8125rem; font-weight: 600; line-height: 1.125rem; }
+/* Bottom dock: the floating tab bar (navigation only) with the Add action as a separate circle beside
+   it, as in iOS 26; it sits on the left for a left thumb. The gap to the bottom edge roughly matches
+   the 16px side margins so the dock sits concentric with the screen corners, while staying clear of
+   the home-indicator gesture area. */
+.mobile-dock {
+  position: fixed; right: 16px; bottom: var(--dock-bottom); left: 16px; z-index: 30;
+  display: flex; gap: 8px;
+}
+.mobile-bottom-nav {
+  position: relative; flex: 1; height: var(--dock-height);
+  display: grid; grid-template-columns: repeat(3, 1fr); padding: 4px;
+  border: 1px solid rgba(255, 255, 255, .7); border-radius: 999px;
+  background: rgba(255, 255, 255, .72);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 8px 24px -8px rgba(15, 23, 42, .2), 0 2px 6px -2px rgba(15, 23, 42, .08);
+}
+.mobile-nav-indicator {
+  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3);
+  border-radius: 999px; background: var(--tint-soft);
+  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1); will-change: transform;
+}
+.mobile-bottom-nav button { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 0; border-radius: 999px; background: transparent; padding: 0; color: var(--color-slate-400); font-size: .6875rem; font-weight: 700; }
+/* A press answers in the next frame: no transition on the way down, a short one on the way back */
+.mobile-bottom-nav button, .mobile-add-fab { transition: transform 150ms ease-out, filter 150ms ease-out; }
+.mobile-bottom-nav button:active, .mobile-add-fab:active { transform: scale(.93); filter: brightness(.9); transition: none; }
+.mobile-bottom-nav svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mobile-bottom-nav .mobile-nav-active svg .tab-fill { fill: currentColor; fill-opacity: .18; }
+.mobile-bottom-nav .mobile-nav-active { color: var(--tint); }
+.mobile-add-fab {
+  display: grid; flex: none; width: var(--dock-height); height: var(--dock-height); place-items: center;
+  border: 0; border-radius: 50%; background: var(--color-todo-600); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 8px 24px -8px color-mix(in srgb, var(--color-todo-700) 40%, transparent), 0 2px 6px -2px rgba(15, 23, 42, .1);
+}
+.mobile-add-fab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+/* Tab switch: content arrives from the side the nav indicator is travelling toward (--tab-shift is signed by direction) */
+.mobile-tab-panel[hidden] { display: none; }
+.mobile-tab-panel:not([hidden]) { animation: mobile-tab-in 320ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+/* The outgoing page leaves the flow and slides off the opposite way, offset so it doesn't jump with the scroll restore */
+.mobile-tab-panel.is-leaving { position: absolute; top: var(--leave-offset, 0px); right: 0; left: 0; pointer-events: none; animation: mobile-tab-out 170ms cubic-bezier(0.4, 0, 1, 1) both; }
+@keyframes mobile-tab-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(calc(var(--tab-shift, 0px) * -1)); } }
+@keyframes tab-fade-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .mobile-nav-indicator { transition: opacity 150ms ease; }
+  .mobile-tab-panel:not([hidden]) { animation: modal-backdrop-in 150ms ease both; }
+  .mobile-tab-panel.is-leaving { animation: tab-fade-out 100ms ease both; }
+  .mobile-search, .mobile-search.is-open { clip-path: none; transition: opacity 150ms ease; }
+}
+@keyframes mobile-tab-in { from { opacity: 0; transform: translateX(var(--tab-shift, 0px)); } to { opacity: 1; transform: none; } }
+.mobile-hit { position: relative; }
+.mobile-hit::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; }
+/* Small headings between groups of panels */
+.mobile-group-title { margin: 22px 0 8px 2px; color: #172033; font-size: 13px; font-weight: 700; letter-spacing: -.005em; }
+.mobile-group-title:first-of-type { margin-top: 6px; }
+@media (prefers-reduced-transparency: reduce) {
+  .mobile-bottom-nav { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; border-color: #e2e8f0; }
+  .mobile-header-bg { background: #f2f2f7; backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* One themed focus ring for the phone's controls, in place of each browser's own. It sits in the base
+   layer, so anything that draws its own focus still wins. */
+@layer base {
+  :is(.mobile-app, .mobile-add-sheet) :is(button, a, select, summary, input[type=checkbox], input[type=radio], [tabindex]:not([tabindex="-1"])):focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+  /* Its panel clips anything outside it */
+  .mobile-app .milestone-head-mobile:focus-visible { outline-offset: -2px; }
+}
+
+@media (max-width: 767px) {
+  /* iOS zooms into any focused field under 16px; !important beats the smaller text classes */
+  input, textarea, select { font-size: 16px !important; }
+  .toast-layer { bottom: calc(var(--dock-bottom) + var(--dock-height) + 12px); }
+  .undo-toast { gap: 16px; border-radius: 999px; padding: 6px 6px 6px 18px; font-size: 14px; white-space: nowrap; }
+  .undo-toast button { min-height: 36px; padding: 0 12px; font-size: 14px; }
+  .sync-status { right: 16px; left: 16px; max-width: none; border-radius: 999px; padding: 10px 16px; font-size: 13px; }
+  /* Segmented controls sit among 12px controls; the highlight is inset 4px */
+  .segmented { border-radius: var(--mobile-radius-control); }
+  .segmented-pill, .segmented-option { border-radius: calc(var(--mobile-radius-control) - 4px); }
+}
+
+@media (min-width: 768px) {
+  .mobile-app { display: none; }
+}

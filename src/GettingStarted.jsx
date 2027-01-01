@@ -26,7 +26,7 @@ export default function GettingStarted({ steps, mobile = false, onAction, onSkip
   const finished = steps.filter((step) => step.done || step.skipped).length;
   const allDone = finished === steps.length;
   const action = mobile
-    ? "min-h-9 shrink-0 rounded-full bg-course-500/10 px-3.5 text-subhead font-semibold text-course-700"
+    ? "mobile-hit min-h-9 shrink-0 rounded-full bg-course-500/10 px-3.5 text-subhead font-semibold text-course-700 active:bg-course-500/20"
     : "shrink-0 rounded-full border border-course-100 bg-course-50 px-3 py-1 text-xs font-medium text-course-700 transition-colors hover:border-course-300";
 
   return (
@@ -36,7 +36,7 @@ export default function GettingStarted({ steps, mobile = false, onAction, onSkip
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h2 id={titleId} className={`${mobile ? "text-[15px]" : "text-sm"} font-semibold text-slate-900`}>
+          <h2 id={titleId} className={`${mobile ? "text-[0.9375rem]" : "text-sm"} font-semibold text-slate-900`}>
             {allDone ? "You're set up" : "Getting started"}
             <span className={`ml-2 font-normal text-slate-400 tabular-nums ${mobile ? "text-subhead" : "text-xs"}`}>{finished} of {steps.length}</span>
           </h2>
@@ -57,7 +57,7 @@ export default function GettingStarted({ steps, mobile = false, onAction, onSkip
       {allDone ? (
         <div className={`flex gap-2 ${mobile ? "mt-3 pb-2" : "mt-3"}`}>
           <button type="button" onClick={onShowGuide} className={action}>User Guide</button>
-          <button type="button" onClick={() => onClose(allDone)} className={mobile ? "min-h-9 rounded-full px-3.5 text-subhead font-medium text-slate-500" : "rounded-full px-3 py-1 text-xs font-medium text-slate-500 hover:text-slate-700"}>Close</button>
+          <button type="button" onClick={() => onClose(allDone)} className={mobile ? "mobile-hit min-h-9 rounded-full px-3.5 text-subhead font-medium text-slate-500 active:bg-slate-100" : "rounded-full px-3 py-1 text-xs font-medium text-slate-500 hover:text-slate-700"}>Close</button>
         </div>
       ) : (
         <ol className={mobile ? "mt-2" : "mt-3 divide-y divide-slate-100 border-t border-slate-100"}>
@@ -65,7 +65,7 @@ export default function GettingStarted({ steps, mobile = false, onAction, onSkip
             <li key={step.id} className={`flex items-center gap-3 ${mobile ? "border-t border-slate-100 py-3" : "py-2.5"}`}>
               <StepMark done={step.done} />
               <div className="min-w-0 flex-1">
-                <p className={`${mobile ? "text-[15px]" : "text-sm"} ${step.done || step.skipped ? "text-slate-400" : "font-medium text-slate-800"}`}>
+                <p className={`${mobile ? "text-[0.9375rem]" : "text-sm"} ${step.done || step.skipped ? "text-slate-400" : "font-medium text-slate-800"}`}>
                   {step.label}
                   {step.done && <span className="sr-only"> (done)</span>}
                   {step.skipped && <span className={`ml-1.5 ${mobile ? "text-subhead" : "text-xs"}`}>Skipped</span>}
@@ -73,9 +73,9 @@ export default function GettingStarted({ steps, mobile = false, onAction, onSkip
                 {!step.done && !step.skipped && <p className={`mt-0.5 leading-snug text-slate-500 ${mobile ? "text-subhead" : "text-xs"}`}>{step.detail}</p>}
               </div>
               {!step.done && (
-                <div className="flex shrink-0 items-center gap-1">
+                <div className={`flex shrink-0 items-center ${mobile ? "gap-2" : "gap-1"}`}>
                   {step.optional && !step.skipped && (
-                    <button type="button" onClick={() => onSkip(step.id)} className={mobile ? "min-h-9 px-2 text-subhead font-medium text-slate-500" : "rounded-full px-2 py-1 text-xs font-medium text-slate-400 hover:text-slate-600"}>
+                    <button type="button" onClick={() => onSkip(step.id)} className={mobile ? "mobile-hit min-h-9 rounded-full px-2 text-subhead font-medium text-slate-500 active:bg-slate-100" : "rounded-full px-2 py-1 text-xs font-medium text-slate-400 hover:text-slate-600"}>
                       Skip
                     </button>
                   )}

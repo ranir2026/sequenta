@@ -1,21 +1,13 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { formatDate } from "./dates";
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import SegmentedControl from "./SegmentedControl";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import { expandRange, parseDateKey } from "./occurrences";
 import { courseChipStyle } from "./courseColors";
+import { monthCells, shiftMonth, startOfWeek, toDateKey } from "./calendarDays";
+import MobileMonth from "./MobileMonth";
 
 const HOUR_HEIGHT = 44;
-
-function toDateKey(d) {
-  return d.toLocaleDateString("en-CA");
-}
-
-function startOfWeek(d) {
-  const date = new Date(d);
-  date.setHours(0, 0, 0, 0);
-  date.setDate(date.getDate() - date.getDay());
-  return date;
-}
 
 function timeToMinutes(t) {
   const [h, m] = t.split(":").map(Number);
@@ -24,7 +16,7 @@ function timeToMinutes(t) {
 
 function formatHour(hour) {
   const d = new Date(2000, 0, 1, hour);
-  return d.toLocaleTimeString(undefined, { hour: "numeric" });
+  return formatDate(d, { hour: "numeric" });
 }
 
 function chipClass(t) {
@@ -33,14 +25,8 @@ function chipClass(t) {
 }
 
 // Milestones carry a diamond so they read as deadlines rather than work items
-function chipTitle(t, compact = false) {
-  const title = compact ? abbreviateTitle(t.title) : t.title;
-  return t.type === "milestone" ? `◆ ${title}` : title;
-}
-
-// Phones show only fixed points in time (events and milestones); tasks live in the Tasks tab
-function showsInCompact(t) {
-  return t.type === "event" || t.type === "milestone";
+function chipTitle(t) {
+  return t.type === "milestone" ? `◆ ${t.title}` : t.title;
 }
 
 function weekDays(cursor) {
@@ -50,19 +36,6 @@ function weekDays(cursor) {
     d.setDate(d.getDate() + i);
     return d;
   });
-}
-
-function monthCells(cursor) {
-  const year = cursor.getFullYear();
-  const month = cursor.getMonth();
-  const firstDay = new Date(year, month, 1);
-  const startOffset = firstDay.getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const list = [];
-  for (let i = 0; i < startOffset; i++) list.push(null);
-  for (let day = 1; day <= daysInMonth; day++) list.push(new Date(year, month, day));
-  while (list.length % 7 !== 0) list.push(null);
-  return list;
 }
 
 function isMultiDayEvent(item) {
@@ -109,8 +82,10 @@ function withLanes(segments) {
 
 const MODE_DEPTH = { month: 0, week: 1, day: 2 };
 
-// toolbarStart: something to lead the toolbar with (the dashboard's list/calendar switch)
-const CalendarView = forwardRef(function CalendarView({ todos, courseMap, mode, compact = false, onModeChange, onEdit, onQuickAdd, onSelectDate, toolbarStart }, ref) {
+// toolbarStart: something to lead the desktop toolbar with (the dashboard's list/calendar switch).
+// compact is the phone, which draws its own header (MobileCalendar) and hears the day on screen
+// through onCursorChange.
+const CalendarView = forwardRef(function CalendarView({ todos, courseMap, mode, compact = false, onModeChange, onEdit, onQuickAdd, onCursorChange, toolbarStart }, ref) {
   const [cursor, setCursor] = useState(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -119,11 +94,9 @@ const CalendarView = forwardRef(function CalendarView({ todos, courseMap, mode, 
   const [now, setNow] = useState(new Date());
   const [pageDirection, setPageDirection] = useState(0);
   // Changing view is a change of zoom, not of page: deeper views (month → week → day) zoom in,
-  // shallower ones zoom out. A tapped month cell becomes the origin the day view grows from.
+  // shallower ones zoom out.
   const [shownMode, setShownMode] = useState(mode);
   const [zoom, setZoom] = useState(0);
-  const [zoomOrigin, setZoomOrigin] = useState(null);
-  const pageRef = useRef(null);
   const touchStartX = useRef(null);
   const touchStartY = useRef(null);
 
@@ -132,19 +105,11 @@ const CalendarView = forwardRef(function CalendarView({ todos, courseMap, mode, 
     setZoom(Math.sign(MODE_DEPTH[mode] - MODE_DEPTH[shownMode]));
   }
 
-  function selectMonthDate(key, cell) {
-    const page = pageRef.current?.getBoundingClientRect();
-    const rect = cell?.getBoundingClientRect();
-    setZoomOrigin(page && rect ? `${rect.left + rect.width / 2 - page.left}px ${rect.top + rect.height / 2 - page.top}px` : null);
-    setCursor(parseDateKey(key));
-    onSelectDate?.(key);
-  }
-
   function moveCursor(delta) {
     setZoom(0);
-    setZoomOrigin(null);
     setPageDirection(Math.sign(delta));
     setCursor((current) => {
+      if (compact && mode === "month") return shiftMonth(current, delta, new Date());
       const next = new Date(current);
       if (mode === "month") next.setMonth(next.getMonth() + delta);
       else if (mode === "week") next.setDate(next.getDate() + delta * 7);
@@ -155,44 +120,55 @@ const CalendarView = forwardRef(function CalendarView({ todos, courseMap, mode, 
 
   useImperativeHandle(ref, () => ({
     shift: moveCursor,
+    today: goToToday,
   }));
+
+  useLayoutEffect(() => {
+    onCursorChange?.(cursor);
+  }, [cursor, onCursorChange]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(id);
   }, []);
 
-  const cells = useMemo(() => monthCells(cursor), [cursor]);
-  const days = mode === "week" ? weekDays(cursor) : mode === "day" ? [cursor] : null;
+  // The first day of what's on screen. Everything below is worked out from it, so picking another day
+  // in the same month (or week) redoes none of it.
+  const anchor = toDateKey(mode === "month" ? new Date(cursor.getFullYear(), cursor.getMonth(), 1) : mode === "week" ? startOfWeek(cursor) : cursor);
+  // The phone's month works out its own days (MobileMonth)
+  const ownsMonth = !(compact && mode === "month");
+  const cells = useMemo(() => (mode === "month" && ownsMonth ? monthCells(parseDateKey(anchor)) : null), [anchor, mode, ownsMonth]);
+  const days = useMemo(() => (mode === "week" ? weekDays(parseDateKey(anchor)) : mode === "day" ? [parseDateKey(anchor)] : null), [anchor, mode]);
 
-  const rangeStart = mode === "month" ? cells.find(Boolean) : days[0];
-  const rangeEnd = mode === "month" ? [...cells].reverse().find(Boolean) : days[days.length - 1];
+  const occByDay = useMemo(() => {
+    const shown = days ?? cells?.filter(Boolean);
+    return shown ? expandRange(todos, shown[0], shown[shown.length - 1]) : {};
+  }, [todos, days, cells]);
 
-  const occByDay = useMemo(() => expandRange(todos, rangeStart, rangeEnd), [todos, rangeStart, rangeEnd]);
-
-  const title =
+  // Only the desktop toolbar shows these: the phone has its own header
+  const title = compact ? "" :
     mode === "month"
-      ? cursor.toLocaleDateString(undefined, { month: "long", year: "numeric" })
+      ? formatDate(cursor, { month: "long", year: "numeric" })
       : mode === "week"
       ? (() => {
           const start = startOfWeek(cursor);
           const end = new Date(start);
           end.setDate(end.getDate() + 6);
-          return `${start.toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${end.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`;
+          return `${formatDate(start, { month: "short", day: "numeric" })} – ${formatDate(end, { month: "short", day: "numeric", year: "numeric" })}`;
         })()
-      : cursor.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+      : formatDate(cursor, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
   // For a narrow card (the dashboard with the Today panel open), so the title stays on one line beside the view switch
-  const shortTitle =
+  const shortTitle = compact ? "" :
     mode === "month"
-      ? cursor.toLocaleDateString(undefined, { month: "short", year: "numeric" })
+      ? formatDate(cursor, { month: "short", year: "numeric" })
       : mode === "week"
       ? (() => {
           const start = startOfWeek(cursor);
           const end = new Date(start);
           end.setDate(end.getDate() + 6);
-          return `${start.toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${end.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+          return `${formatDate(start, { month: "short", day: "numeric" })} – ${formatDate(end, { month: "short", day: "numeric" })}`;
         })()
-      : cursor.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+      : formatDate(cursor, { weekday: "short", month: "short", day: "numeric" });
 
   function handleTouchStart(event) {
     touchStartX.current = event.touches[0]?.clientX ?? null;
@@ -217,107 +193,89 @@ const CalendarView = forwardRef(function CalendarView({ todos, courseMap, mode, 
     setCursor(today);
   }
 
-  const modeSwitch = <SegmentedControl label="Calendar view" className="inline-grid shrink-0" segmentClassName="px-3" options={["month", "week", "day"]} value={mode} onChange={(next) => { setZoomOrigin(null); onModeChange(next); }} />;
+  const modeSwitch = <SegmentedControl label="Calendar view" className="inline-grid shrink-0" segmentClassName="px-3" options={["month", "week", "day"]} value={mode} onChange={onModeChange} />;
 
   // An empty calendar says what lands on it and how to put something there
   const nothingDated = !todos.some((todo) => todo.dueDate);
   const emptyNote = nothingDated && (
-    <div role="note" className={`mb-3 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-course-100 bg-course-50 text-slate-700 ${compact ? "px-3.5 py-2.5 text-subhead" : "px-3 py-2 text-xs"}`}>
+    <div role="note" className={`mb-3 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-course-100 bg-course-50 text-slate-700 ${compact ? "mx-4 mt-3 px-3.5 py-2.5 text-subhead" : "px-3 py-2 text-xs"}`}>
       <p className="min-w-0 flex-1 leading-snug">
         Anything with a date lands here: tasks on the day they're due, events at their time.
         {compact ? " Add one with the + button." : " In Month, hover a day and click + to add straight onto it."}
       </p>
       {!compact && mode !== "month" && (
-        <button type="button" onClick={() => { setZoomOrigin(null); onModeChange("month"); }} className="shrink-0 font-semibold text-course-600 hover:text-course-700">Show month</button>
+        <button type="button" onClick={() => onModeChange("month")} className="shrink-0 font-semibold text-course-600 hover:text-course-700">Show month</button>
       )}
     </div>
   );
 
+  const zoomClass = zoom > 0 ? "calendar-zoom-in" : zoom < 0 ? "calendar-zoom-out" : "";
+
   const page = (
     <div
-      ref={pageRef}
-      key={compact ? `${mode}:${title}` : undefined}
-      className={`min-h-0 flex-1 ${compact ? (zoom > 0 ? "calendar-zoom-in" : zoom < 0 ? "calendar-zoom-out" : "calendar-page-enter") : ""}`}
-      style={compact ? { "--page-shift": `${pageDirection * 72}px`, transformOrigin: zoom > 0 && zoomOrigin ? zoomOrigin : "50% 0" } : undefined}
+      key={compact ? `${mode}:${anchor}` : undefined}
+      className={`min-h-0 flex-1 ${compact ? zoomClass || "calendar-page-enter" : ""}`}
+      style={compact ? { "--page-shift": `${pageDirection * 72}px`, transformOrigin: "50% 0" } : undefined}
     >
       {mode === "month" && (
-        <MonthGrid compact={compact} cells={cells} todos={todos} occByDay={occByDay} courseMap={courseMap} onEdit={onEdit} onQuickAdd={onQuickAdd} onSelectDate={selectMonthDate} />
+        <MonthGrid cells={cells} todos={todos} occByDay={occByDay} courseMap={courseMap} onEdit={onEdit} onQuickAdd={onQuickAdd} />
       )}
       {mode !== "month" && <TimeGrid days={days} todos={todos} courseMap={courseMap} occByDay={occByDay} onEdit={onEdit} now={now} compact={compact} />}
     </div>
   );
+
+  if (compact) {
+    return (
+      <div className="mobile-calendar-shell calendar-phone flex h-full flex-col">
+        {mode === "month" ? (
+          <div key="month" className={`calendar-phone-body ${zoomClass}`}>
+            <MobileMonth cursor={cursor} todos={todos} courseMap={courseMap} onSelect={setCursor} onShift={moveCursor} onEdit={onEdit} />
+          </div>
+        ) : (
+          <div className="calendar-phone-body" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+            {emptyNote}
+            {page}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   // Dashboard: the toolbar sits on the page above the card, laid out like the task list's, so the
   // list/calendar switch that leads it (toolbarStart) is in the same place in both views. Month /
   // Week / Day always stays on the first line, at the right. As the Today panel narrows the column,
   // the title shortens (and truncates before it would push anything over); once even the short one
   // doesn't fit, the arrows and title move to a line of their own below.
-  if (toolbarStart) {
-    const navButton = "grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:border-slate-300 hover:text-slate-700";
-    return (
-      <div className="flex h-full flex-col">
-        <div className="mb-2 flex shrink-0 flex-wrap items-center gap-2">
-          {toolbarStart}
-          {/* Takes what's left of the line (basis 0, so it never wraps the line by itself), or all of the second */}
-          <div className="flex flex-1 basis-0 items-center gap-2 @max-[33rem]:order-last @max-[33rem]:basis-full">
-            <div className="flex shrink-0 items-center gap-1">
-              <button type="button" onClick={() => ref.current?.shift(-1)} className={navButton} aria-label="Previous"><ChevronLeftIcon className="h-3.5 w-3.5" /></button>
-              <button type="button" onClick={goToToday} className="h-7 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300">Today</button>
-              <button type="button" onClick={() => ref.current?.shift(1)} className={navButton} aria-label="Next"><ChevronRightIcon className="h-3.5 w-3.5" /></button>
-            </div>
-            <h2 className="min-w-0 truncate px-1 text-sm font-semibold whitespace-nowrap text-slate-800" title={title}>
-              <span className="@max-[39rem]:hidden">{title}</span>
-              <span className="hidden @max-[39rem]:inline">{shortTitle}</span>
-            </h2>
-          </div>
-          <div className="ml-auto shrink-0">{modeSwitch}</div>
-        </div>
-        <div className="mobile-calendar-shell flex min-h-0 flex-1 flex-col rounded-sheet border border-slate-200 bg-white p-4 shadow-sm" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-          {emptyNote}
-          {page}
-        </div>
-      </div>
-    );
-  }
-
+  const navButton = "grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:border-slate-300 hover:text-slate-700";
   return (
-    <div className="mobile-calendar-shell flex h-full flex-col rounded-sheet border border-slate-200 bg-white p-4 shadow-sm" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-      <div className="calendar-toolbar mb-4 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-        <div className="flex items-center gap-2">
-          <button onClick={() => ref.current?.shift(-1)} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Previous">
-            ‹
-          </button>
-          <h2 className="min-w-[180px] text-sm font-semibold text-slate-800">{title}</h2>
-          <button onClick={() => ref.current?.shift(1)} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Next">
-            ›
-          </button>
-          <button
-            onClick={goToToday}
-            className="rounded-full border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-500 hover:border-slate-300"
-          >
-            Today
-          </button>
+    <div className="flex h-full flex-col">
+      <div className="mb-2 flex shrink-0 flex-wrap items-center gap-2">
+        {toolbarStart}
+        {/* Takes what's left of the line (basis 0, so it never wraps the line by itself), or all of the second */}
+        <div className="flex flex-1 basis-0 items-center gap-2 @max-[33rem]:order-last @max-[33rem]:basis-full">
+          <div className="flex shrink-0 items-center gap-1">
+            <button type="button" onClick={() => ref.current?.shift(-1)} className={navButton} aria-label="Previous"><ChevronLeftIcon className="h-3.5 w-3.5" /></button>
+            <button type="button" onClick={goToToday} className="h-7 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300">Today</button>
+            <button type="button" onClick={() => ref.current?.shift(1)} className={navButton} aria-label="Next"><ChevronRightIcon className="h-3.5 w-3.5" /></button>
+          </div>
+          <h2 className="min-w-0 truncate px-1 text-sm font-semibold whitespace-nowrap text-slate-800" title={title}>
+            <span className="@max-[39rem]:hidden">{title}</span>
+            <span className="hidden @max-[39rem]:inline">{shortTitle}</span>
+          </h2>
         </div>
-        {modeSwitch}
+        <div className="ml-auto shrink-0">{modeSwitch}</div>
       </div>
-      {emptyNote}
-      {page}
+      <div className="mobile-calendar-shell flex min-h-0 flex-1 flex-col rounded-sheet border border-slate-200 bg-white p-4 shadow-sm" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+        {emptyNote}
+        {page}
+      </div>
     </div>
   );
 });
 
 export default CalendarView;
 
-const FILLER_WORDS = new Set(["a", "an", "the", "and", "with", "for", "to", "of", "at", "on", "in", "my"]);
-
-// Short label for tiny month cells: drop filler words, keep the first two meaningful ones
-function abbreviateTitle(title) {
-  const words = title.trim().split(/\s+/);
-  const meaningful = words.filter((word) => !FILLER_WORDS.has(word.toLowerCase()));
-  return (meaningful.length ? meaningful : words).slice(0, 2).join(" ");
-}
-
-function MonthGrid({ compact, cells, todos, occByDay, courseMap, onEdit, onQuickAdd, onSelectDate }) {
+function MonthGrid({ cells, todos, occByDay, courseMap, onEdit, onQuickAdd }) {
   const [addingKey, setAddingKey] = useState(null);
   const [draftTitle, setDraftTitle] = useState("");
   const rows = cells.length / 7;
@@ -333,7 +291,7 @@ function MonthGrid({ compact, cells, todos, occByDay, courseMap, onEdit, onQuick
     <div className="mobile-month-grid flex h-full flex-col">
       <div className="grid shrink-0 grid-cols-7 gap-1 text-center text-xs font-medium text-slate-400">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-          <div key={d} className="py-1">{compact ? d[0] : d}</div>
+          <div key={d} className="py-1">{d}</div>
         ))}
       </div>
 
@@ -341,7 +299,7 @@ function MonthGrid({ compact, cells, todos, occByDay, courseMap, onEdit, onQuick
         {Array.from({ length: rows }, (_, row) => {
           const week = cells.slice(row * 7, row * 7 + 7);
           const weekDates = week.filter(Boolean);
-          const segments = withLanes(getMultiDaySegments(compact ? todos.filter((t) => t.type === "event") : todos, [
+          const segments = withLanes(getMultiDaySegments(todos, [
             weekDates[0] ?? new Date(),
             weekDates[weekDates.length - 1] ?? new Date(),
           ]));
@@ -352,8 +310,8 @@ function MonthGrid({ compact, cells, todos, occByDay, courseMap, onEdit, onQuick
           const i = row * 7 + dayIndex;
           if (!date) return <div key={i} />;
           const key = toDateKey(date);
-          const dayItems = (occByDay[key] || []).filter((item) => !isMultiDayEvent(item) && (!compact || showsInCompact(item)));
-          const visibleItems = dayItems.slice(0, compact ? 3 : 4);
+          const dayItems = (occByDay[key] || []).filter((item) => !isMultiDayEvent(item));
+          const visibleItems = dayItems.slice(0, 4);
           const hiddenItemCount = dayItems.length - visibleItems.length;
           const isToday = key === todayKey;
           const isAdding = addingKey === key;
@@ -361,7 +319,6 @@ function MonthGrid({ compact, cells, todos, occByDay, courseMap, onEdit, onQuick
           return (
             <div
               key={key}
-              onClick={(event) => onSelectDate?.(key, event.currentTarget)}
               className={`mobile-month-day ${isToday ? "is-today" : ""} relative z-0 flex h-full min-h-0 flex-col overflow-hidden rounded-lg border p-1.5 pb-6 text-left align-top ${
                 isToday ? "border-todo-400 bg-todo-50/40" : "border-slate-100"
               }`}
@@ -373,21 +330,21 @@ function MonthGrid({ compact, cells, todos, occByDay, courseMap, onEdit, onQuick
 
               <div
                 className="mt-1 min-h-0 flex-1 space-y-0.5 overflow-hidden"
-                style={segments.length ? { paddingTop: compact ? (Math.max(...segments.map((segment) => segment.lane), 0) + 1) * 16 : 24 + (Math.max(...segments.map((segment) => segment.lane), 0) + 1) * 20 } : undefined}
+                style={segments.length ? { paddingTop: 24 + (Math.max(...segments.map((segment) => segment.lane), 0) + 1) * 20 } : undefined}
               >
                 {visibleItems.map((t) => (
                   <button
                     key={t.id}
                     onClick={(event) => { event.stopPropagation(); onEdit(t); }}
-                    className={compact ? `month-chip ${chipClass(t)}` : `block w-full truncate rounded px-1 py-0.5 text-left text-caption ${chipClass(t)}`}
+                    className={`block w-full truncate rounded px-1 py-0.5 text-left text-caption ${chipClass(t)}`}
                     style={courseChipStyle(courseMap[t.courseId], t.completed)}
                     title={courseMap[t.courseId]?.name ? `${t.title} (${courseMap[t.courseId].name})` : t.title}
                     aria-label={t.title}
                   >
-                    {chipTitle(t, compact)}
+                    {chipTitle(t)}
                   </button>
                 ))}
-                {hiddenItemCount > 0 && <p className={compact ? "month-more" : "px-1 text-[10px] text-slate-400"}>+{hiddenItemCount}{compact ? "" : " more"}</p>}
+                {hiddenItemCount > 0 && <p className="px-1 text-[10px] text-slate-400">+{hiddenItemCount} more</p>}
               </div>
 
               {isAdding && (
@@ -416,12 +373,12 @@ function MonthGrid({ compact, cells, todos, occByDay, courseMap, onEdit, onQuick
                     <button
                       key={`${item.id}-${toDateKey(start)}`}
                       onClick={() => onEdit(item)}
-                      className={compact ? `month-chip month-span pointer-events-auto z-10 self-start ${chipClass(item)}` : `pointer-events-auto z-10 mx-0.5 h-5 min-w-0 self-start overflow-hidden truncate rounded px-1 text-left text-caption shadow-sm ${chipClass(item)}`}
-                      style={{ ...courseChipStyle(courseMap[item.courseId], item.completed), gridColumn: `${startIndex + 1} / ${endIndex + 2}`, gridRow: 1, transform: `translateY(${compact ? 28 + lane * 16 : 24 + lane * 20}px)` }}
+                      className={`pointer-events-auto z-10 mx-0.5 h-5 min-w-0 self-start overflow-hidden truncate rounded px-1 text-left text-caption shadow-sm ${chipClass(item)}`}
+                      style={{ ...courseChipStyle(courseMap[item.courseId], item.completed), gridColumn: `${startIndex + 1} / ${endIndex + 2}`, gridRow: 1, transform: `translateY(${24 + lane * 20}px)` }}
                       title={item.title}
                       aria-label={item.title}
                     >
-                      {compact ? abbreviateTitle(item.title) : item.title}
+                      {item.title}
                     </button>
                   );
                 })}
@@ -435,7 +392,9 @@ function MonthGrid({ compact, cells, todos, occByDay, courseMap, onEdit, onQuick
 }
 
 function TimeGrid({ days, todos, courseMap, occByDay, onEdit, now, compact }) {
-  const hourHeight = compact ? 20 : HOUR_HEIGHT;
+  const [fitted, setFitted] = useState(20);
+  const hourHeight = compact ? fitted : HOUR_HEIGHT;
+  const hoursRef = useRef(null);
   const todayKey = toDateKey(now);
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const scrollAnchorRef = useRef(null);
@@ -447,9 +406,24 @@ function TimeGrid({ days, todos, courseMap, occByDay, onEdit, now, compact }) {
     (occByDay[toDateKey(day)] || []).some((t) => !t.startTime && !isMultiDayEvent(t))
   );
 
+  // The phone stretches the hours to the space above the dock, and scrolls when 20px an hour won't fit
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!compact || !window.ResizeObserver) return undefined;
+    const fit = () => {
+      const space = container.clientHeight - hoursRef.current.offsetTop - parseFloat(getComputedStyle(container).paddingBottom);
+      setFitted(Math.max(20, Math.floor(space / 24)));
+    };
+    const observer = new ResizeObserver(fit);
+    // The rows above the hours change height with what is on the days shown
+    observer.observe(container);
+    observer.observe(hoursRef.current.previousElementSibling);
+    return () => observer.disconnect();
+  }, [compact, hasAnyAllDay]);
+
   useEffect(() => {
     // Only auto-scroll to the current time on desktop; mobile stays at the top
-    if (window.matchMedia("(max-width: 767px)").matches) return;
+    if (compact || window.matchMedia?.("(max-width: 767px)").matches) return;
     if (scrollAnchorRef.current && containerRef.current) {
       scrollAnchorRef.current.scrollIntoView({ block: "center" });
     } else if (containerRef.current) {
@@ -459,7 +433,7 @@ function TimeGrid({ days, todos, courseMap, occByDay, onEdit, now, compact }) {
   }, [days[0]?.toDateString()]);
 
   return (
-    <div ref={containerRef} className="h-full overflow-auto">
+    <div ref={containerRef} className={compact ? "calendar-time-scroll h-full overflow-auto" : "h-full overflow-auto"}>
       <div style={{ minWidth: compact ? 0 : days.length > 1 ? 640 : 320 }}>
 
         {/* ── Sticky day-name header ─────────────────────────────────────────
@@ -470,7 +444,7 @@ function TimeGrid({ days, todos, courseMap, occByDay, onEdit, now, compact }) {
           <div className="grid min-w-0 flex-1" style={colStyle}>
             {days.map((day) => (
               <span key={toDateKey(day)} className="min-w-0 truncate text-slate-500">
-                {day.toLocaleDateString(undefined, compact ? { weekday: "short" } : { weekday: "short", day: "numeric" })}
+                {formatDate(day, compact ? { weekday: "short" } : { weekday: "short", day: "numeric" })}
               </span>
             ))}
           </div>
@@ -532,7 +506,7 @@ function TimeGrid({ days, todos, courseMap, occByDay, onEdit, now, compact }) {
             The hour-label column lives HERE, directly beside the event rows.
             No padding offset needed — they're siblings at the same flex level,
             so row 0 of the hour labels always lines up with 12 AM in the grid. */}
-        <div className="flex">
+        <div ref={hoursRef} className="flex">
           <div className="w-14 shrink-0 text-right text-[10px] text-slate-400">
             {Array.from({ length: 24 }, (_, h) => (
               <div key={h} style={{ height: hourHeight }} className="pr-2">

@@ -1,5 +1,6 @@
 // Planner data lives outside the todo list: day plans are only shown in the planner modal, and
 // projects hold the timeline-only piece (their span). Milestones and project tasks are todos.
+import { formatDate, toDateKey } from "./dates";
 import { getCourseColor } from "./courseColors";
 import { expandRange, isOccurrenceCompleted, parseDateKey } from "./occurrences";
 
@@ -26,9 +27,7 @@ export function projectColor(project, courseMap) {
   return project?.color || getCourseColor(courseMap[project?.courseId]);
 }
 
-export function toDateKey(date) {
-  return date.toLocaleDateString("en-CA");
-}
+export { toDateKey };
 
 export function addDays(dateKey, days) {
   const [y, m, d] = dateKey.split("-").map(Number);
@@ -54,7 +53,7 @@ export function minutesToTime(minutes) {
 
 export function formatClock(minutes) {
   const d = new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60);
-  return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return formatDate(d, { hour: "numeric", minute: "2-digit" });
 }
 
 // Side-by-side columns for overlapping items ({ start, end } in minutes). Each item gets its

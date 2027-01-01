@@ -1,0 +1,117 @@
+/* The phone's task list (src/MobileTasks.jsx) */
+/* Density: a task, or a milestone's heading, is one 44px line of touch: 15px name, 12px details and
+   4px around them. Groups are told apart by the space between them, not by roomier rows. The panels'
+   corners are smaller than other screens' so a one-row panel doesn't turn into a pill. */
+.mobile-tasks-body { --mobile-radius-panel: 18px; padding-top: 0; }
+/* Padded so each pill's 44px hit area isn't clipped by the scroller */
+.mobile-category-row { position: relative; display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 6px; padding: 6px 16px; scrollbar-width: none; --fade-start: 0px; --fade-end: 0px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent); }
+.mobile-category-row::-webkit-scrollbar { display: none; }
+.mobile-category-row[data-fade-start] { --fade-start: 32px; }
+.mobile-category-row[data-fade-end] { --fade-end: 32px; }
+.mobile-category-pill { display: inline-flex; min-height: 32px; align-items: center; gap: 6px; flex: 0 0 auto; border: 1px solid #e5e5ea; border-radius: 999px; background: #fff; padding: 0 12px; color: #5b6475; font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+.mobile-category-pill:active { background: #e9e9ee; }
+.mobile-category-pill i { display: inline-block; flex: none; height: 8px; width: 8px; border-radius: 50%; }
+.mobile-category-pill span { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; }
+.mobile-category-active, .mobile-category-active:active { border-color: var(--tint); background: var(--tint); color: #fff; }
+
+/* A section is one white panel of rows under its heading */
+.mobile-section { margin-bottom: 14px; }
+.mobile-section .mobile-group-label { margin-bottom: 4px; }
+.mobile-section .mobile-group-label span { width: 8px; height: 8px; flex: none; }
+/* A shade darker than the rows' red, to read on the gray page */
+.mobile-group-label.is-overdue { color: #c81e1e; }
+.mobile-list { overflow: hidden; border-radius: var(--mobile-radius-panel); background: #fff; }
+/* Spaced by margins, which fold away with a panel; a flex gap would jump shut at the end */
+.mobile-panels > * + * { margin-top: 6px; }
+.mobile-show-completed { display: block; margin: 14px auto 0; border: 0; background: transparent; padding: 6px 10px; color: var(--tint); font-size: .9375rem; font-weight: 500; }
+.mobile-show-completed:active { opacity: .5; }
+.mobile-tasks-empty { padding: 48px 24px 8px; text-align: center; }
+.mobile-tasks-empty p { margin: 0; color: #5b6475; font-size: .9375rem; line-height: 1.4; overflow-wrap: anywhere; }
+.mobile-empty-action { margin-top: 14px; min-height: 36px; border: 0; border-radius: 999px; background: var(--tint-soft); padding: 0 16px; color: var(--color-course-700); font-size: .9375rem; font-weight: 600; }
+.mobile-empty-action:active { opacity: .6; }
+
+/* Task rows: large check target, swipe left to reveal Delete. On its own (the editor's preview) a row
+   is a card; inside a list the panel does the rounding. */
+.task-swipe-row { position: relative; overflow: hidden; border-radius: 18px; }
+.task-swipe-delete { position: absolute; inset: 1px; border: 0; border-radius: 17px; background: #ff3b30; padding-right: 20px; color: #fff; font-size: .9375rem; font-weight: 600; text-align: right; }
+.task-swipe-row:not([data-swiped]) .task-swipe-delete { opacity: 0; }
+/* Rows off screen aren't laid out or painted. Each counts as a two-line row until first drawn, then
+   as the height it had. */
+.mobile-list .task-swipe-row { border-radius: 0; content-visibility: auto; contain-intrinsic-size: auto 2.75rem; }
+.mobile-tasks-body[data-measure] .task-swipe-row { content-visibility: visible; }
+.mobile-list .task-swipe-delete { inset: 0; border-radius: 0; }
+.task-row-mobile { position: relative; display: flex; min-height: 2.75rem; align-items: center; gap: 10px; background: #fff; padding: 0 14px 0 12px; touch-action: pan-y; }
+.task-row-mobile:has(.task-body:active) { background: #f0f0f4; }
+.task-row-mobile.is-selected { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tint) 30%, transparent); }
+/* Hairlines start where the text does */
+.mobile-list .task-swipe-row + .task-swipe-row .task-row-mobile::before { content: ""; position: absolute; top: 0; right: 0; left: 44px; height: 1px; background: #e5e5ea; }
+.task-main { min-width: 0; flex: 1; }
+.task-body { display: flex; width: 100%; min-width: 0; min-height: 2.75rem; flex-direction: column; justify-content: center; border: 0; background: transparent; padding: 4px 0; text-align: left; }
+.task-body:focus-visible { outline-offset: -2px; }
+.task-toggle-mobile { width: 22px; height: 22px; }
+.task-toggle-done { border-color: var(--tint); background: var(--tint); color: #fff; }
+.task-title-mobile { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--mobile-ink); font-size: .9375rem; font-weight: 500; line-height: 1.1875rem; letter-spacing: -0.009em; overflow-wrap: anywhere; transition: color 150ms ease; }
+.task-title-done { color: var(--color-slate-400); text-decoration: line-through; }
+/* One line of details, cut off with an ellipsis */
+.task-meta { display: block; overflow: hidden; color: #5b6475; font-size: .75rem; font-weight: 400; line-height: 1rem; text-overflow: ellipsis; white-space: nowrap; }
+.task-meta-item + .task-meta-item { margin-left: 8px; }
+.task-meta i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; }
+.task-meta svg { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; }
+.task-meta [title="Has notes"] svg { margin-right: 0; }
+.task-meta-danger { color: var(--color-danger-600); font-weight: 500; }
+.task-meta-soon { color: var(--color-todo-700); font-weight: 500; }
+.task-meta-urgent { color: var(--color-urgent-700); font-weight: 600; }
+/* Links sit outside the row's button. One goes at the row's end, so the row stays one line of touch;
+   more get a line of their own, as tall as their hit areas. */
+.task-links { display: flex; flex-wrap: wrap; gap: 0 10px; margin-top: -6px; }
+.task-main:has(> .task-links > :only-child) { display: flex; align-items: center; gap: 10px; }
+.task-main:has(> .task-links > :only-child) .task-body { flex: 1; }
+.task-main > .task-links:has(> :only-child) { flex: none; max-width: 40%; margin-top: 0; }
+.task-links > * { position: relative; display: inline-flex; min-height: 26px; max-width: 100%; align-items: center; gap: 4px; align-self: center; margin: 8px 0; border-radius: 999px; padding: 0 10px; font-size: .75rem; font-weight: 500; }
+.task-links > a { max-width: 12rem; }
+.task-links > *::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: 44px; translate: -50% -50%; }
+.task-links > :active { opacity: .6; }
+
+/* A milestone's tasks share one card, as on a computer: a band in a faint tint of the category heads
+   it (tap to edit), and its tasks are rows inside, set in from it, each still swiped left to delete */
+.milestone-card-mobile { --head-tint: color-mix(in srgb, var(--card-color) 8%, #fff); overflow: hidden; border-radius: var(--mobile-radius-panel); background: #fff; }
+.milestone-head-mobile { display: flex; width: 100%; min-height: 2.75rem; align-items: center; gap: 10px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--card-color) 18%, #fff); background: var(--head-tint); padding: 4px 14px 4px 12px; text-align: left; }
+.milestone-head-mobile:active { background: color-mix(in srgb, var(--card-color) 15%, #fff); }
+.milestone-head-mobile:focus-visible { outline-offset: -3px; }
+.milestone-mark-mobile { display: flex; width: 22px; flex: none; align-items: center; justify-content: center; }
+.milestone-mark-mobile > span { width: 11px; height: 11px; }
+.milestone-title-mobile { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--mobile-ink); font-size: .9375rem; font-weight: 700; line-height: 1.1875rem; letter-spacing: -0.011em; overflow-wrap: anywhere; }
+/* Darker than the rows' status colors, to read on the tint */
+.milestone-due-mobile { flex: none; font-weight: 500; }
+.milestone-due-mobile.task-meta-danger { color: #b91c1c; font-weight: 600; }
+.milestone-due-mobile.task-meta-soon { color: #9a3412; font-weight: 600; }
+.milestone-sub-mobile { display: flex; align-items: center; gap: 8px; color: #4a5365; font-size: .75rem; line-height: 1rem; }
+.milestone-project-mobile { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.milestone-project-mobile i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; }
+.milestone-progress-mobile { display: flex; flex: none; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.milestone-progress-mobile > span { width: 24px; height: 4px; overflow: hidden; border-radius: 999px; background: rgb(15 23 42 / .12); }
+.milestone-progress-mobile > span > span { display: block; height: 100%; border-radius: 999px; background: var(--color-success-500); }
+.milestone-tasks-mobile { border-radius: 0; }
+.milestone-tasks-mobile .task-row-mobile { padding-left: 24px; }
+.mobile-list.milestone-tasks-mobile .task-swipe-row + .task-swipe-row .task-row-mobile::before { left: 56px; }
+
+/* The List options sheet */
+.mobile-list-options { display: flex; flex-direction: column; gap: 16px; }
+.mobile-list-options fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
+.mobile-list-options legend { margin: 0 0 6px 4px; color: #5b6475; font-size: .8125rem; font-weight: 600; }
+.mobile-option-group { overflow: hidden; border-radius: var(--mobile-radius-panel); background: #f2f2f7; }
+.mobile-option { position: relative; display: flex; min-height: 48px; align-items: center; justify-content: space-between; padding: 0 16px; color: var(--mobile-ink); font-size: 1rem; }
+.mobile-option + .mobile-option { border-top: 1px solid #e0e0e6; }
+.mobile-option:active { background: #e5e5ea; }
+.mobile-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.mobile-option svg { color: var(--tint); visibility: hidden; }
+.mobile-option:has(input:checked) svg { visibility: visible; }
+.mobile-option:has(input:focus-visible) { outline: 2px solid var(--tint); outline-offset: -2px; }
+.mobile-option-switch > label { min-height: 48px; padding: 0 16px; }
+.mobile-option-switch > label > span > span { font-size: 1rem; }
+
+.task-check-pop { animation: task-check-pop 320ms cubic-bezier(0.32, 0.72, 0, 1); }
+@keyframes task-check-pop { 0% { transform: scale(.8); } 55% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .task-check-pop { animation: none; }
+}

@@ -26,6 +26,17 @@ describe("featureGuide", () => {
     expect(find(featureGuide({ desktop: false }), "categories").where).toBe("Profile, Categories");
   });
 
+  it("describes the phone's own way where it differs", () => {
+    const text = (flags) => featureGuide(flags).flatMap((group) => group.items).map((item) => `${item.detail} ${item.where}`).join(" ");
+    const phone = text({ desktop: false, canvas: true });
+    expect(phone).not.toMatch(/\btk\b|Quick syntax|Click|category pills/);
+    expect(phone).toContain("Tap a count");
+    expect(phone).toContain("Search and List options, at the top of Tasks");
+    const desktop = text({ desktop: true, canvas: true });
+    expect(desktop).toContain("then tk for a task or ev for an event");
+    expect(desktop).toContain("Click a count");
+  });
+
   it("names real shortcuts", () => {
     const keys = featureGuide({ desktop: true, canvas: true }).flatMap((group) => group.items).map((item) => item.keys).filter(Boolean);
     for (const action of keys) expect(DEFAULT_KEYMAP).toHaveProperty(action);

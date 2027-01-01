@@ -1,3 +1,4 @@
+import { formatDate as formatWith } from "./dates";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { readableOnTint } from "./courseColors";
 import { extractLinks } from "./noteLinks";
@@ -54,12 +55,12 @@ function getSuggestions(text, cursorPos, courses, planner = false) {
 function formatDate(dateKey) {
   const d = new Date(`${dateKey}T00:00:00`);
   const year = d.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
-  return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year });
+  return formatWith(d, { weekday: "short", month: "short", day: "numeric", year });
 }
 
 function formatTime(t) {
   const [h, m] = t.split(":").map(Number);
-  return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return formatWith(new Date(2000, 0, 1, h, m), { hour: "numeric", minute: "2-digit" });
 }
 
 function formatRepeatDays(days) {
@@ -73,7 +74,7 @@ function formatRepeatDays(days) {
 // timeline stays visible and scrollable; `onPreviewChange` reports the parsed draft as you type.
 // `onType` hears each keystroke (the app shows a one-time tip on the first), and `tip` is that tip:
 // { text, onDismiss }.
-export default function QuickAddModal({ open, embedded = false, mode = "default", initialText = "", title, subtitle, courses, onAdd, onClose, onPreviewChange, defaultDueDate, onType, tip = null }) {
+export default function QuickAddModal({ open, mode = "default", initialText = "", title, subtitle, courses, onAdd, onClose, onPreviewChange, defaultDueDate, onType, tip = null }) {
   const planner = mode === "planner";
   const [text, setText] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -175,14 +176,14 @@ export default function QuickAddModal({ open, embedded = false, mode = "default"
 
   return (
     <div
-      className={embedded ? "mobile-quick-content" : planner ? "pointer-events-none absolute inset-x-0 bottom-0 z-50 flex justify-center p-4" : "modal-scrim fixed inset-0 z-50 flex items-start justify-center bg-slate-900/30 pt-24"}
-      onClick={embedded || planner ? undefined : onClose}
+      className={planner ? "pointer-events-none absolute inset-x-0 bottom-0 z-50 flex justify-center p-4" : "modal-scrim fixed inset-0 z-50 flex items-start justify-center bg-slate-900/30 pt-24"}
+      onClick={planner ? undefined : onClose}
     >
       <div
         role={planner ? "dialog" : undefined}
         aria-label={planner ? title : undefined}
-        className={embedded ? "w-full" : planner ? "quick-dock-enter glass-light pointer-events-auto w-full max-w-xl rounded-sheet p-4" : "w-full max-w-lg rounded-sheet border border-slate-200 bg-white p-4 shadow-xl"}
-        onClick={embedded || planner ? undefined : (e) => e.stopPropagation()}
+        className={planner ? "quick-dock-enter glass-light pointer-events-auto w-full max-w-xl rounded-sheet p-4" : "w-full max-w-lg rounded-sheet border border-slate-200 bg-white p-4 shadow-xl"}
+        onClick={planner ? undefined : (e) => e.stopPropagation()}
       >
         {planner ? (
           <div className="mb-2 flex items-start gap-2">
@@ -306,7 +307,7 @@ export default function QuickAddModal({ open, embedded = false, mode = "default"
         )}
 
         {error && <p className="mt-1.5 text-xs font-medium text-danger-600">{error}</p>}
-        {tip && <Tip className="mt-2" mobile={embedded} onDismiss={tip.onDismiss}>{tip.text}</Tip>}
+        {tip && <Tip className="mt-2" onDismiss={tip.onDismiss}>{tip.text}</Tip>}
 
         {planner ? (
           // Docked over the timeline, the guide stays to one line so the panel covers as little as possible

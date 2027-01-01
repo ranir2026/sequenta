@@ -1,5 +1,6 @@
 // Minimal interruptible spring using Apple's damping-ratio / response parameters.
 // Starts from the current value and velocity, so a new call can take over mid-flight.
+// onUpdate also gets the velocity, which is what a call taking over starts from.
 export function animateSpring({ from, to, velocity = 0, damping = 1, response = 0.35, onUpdate, onComplete }) {
   const stiffness = (2 * Math.PI / response) ** 2;
   const friction = (4 * Math.PI * damping) / response;
@@ -17,11 +18,11 @@ export function animateSpring({ from, to, velocity = 0, damping = 1, response = 
       dt -= h;
     }
     if (Math.abs(x - to) < 0.5 && Math.abs(v) < 20) {
-      onUpdate(to);
+      onUpdate(to, 0);
       onComplete?.();
       return;
     }
-    onUpdate(x);
+    onUpdate(x, v);
     frame = requestAnimationFrame(step);
   });
   return () => cancelAnimationFrame(frame);

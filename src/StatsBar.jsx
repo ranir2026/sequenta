@@ -1,3 +1,4 @@
+import { ChevronRightIcon } from "./icons";
 import { expandRange, isDueSoon, isOccurrenceCompleted, isOverdue, isRepeating, parseDateKey, resolveTask } from "./occurrences";
 
 function startOfWeek(d) {
@@ -9,8 +10,9 @@ function startOfWeek(d) {
 }
 
 // With onShowDue, "Due soon" and "Overdue" open the list filtered to those tasks (and close it again);
-// dueFilter says which one is showing
-export default function StatsBar({ todos, dueFilter = null, onShowDue }) {
+// dueFilter says which one is showing. `touch` is the phone's: rows a finger can hit, and nothing to
+// tap where there are none.
+export default function StatsBar({ todos, dueFilter = null, onShowDue, touch = false }) {
   const now = new Date();
   const weekStart = startOfWeek(now);
   const weekEnd = new Date(weekStart);
@@ -54,13 +56,24 @@ export default function StatsBar({ todos, dueFilter = null, onShowDue }) {
           <div className="h-full w-full origin-left rounded-full bg-todo-500 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${completionPct / 100})` }} />
         </div>
       </div>
-      <StatRow label="Due soon" count={dueSoon.length} tone="text-urgent-600" zeroTone="text-urgent-600" active={dueFilter === "soon"} onClick={onShowDue && (() => onShowDue("soon"))} />
-      <StatRow label="Overdue" count={overdue.length} tone="text-danger-600" active={dueFilter === "overdue"} onClick={onShowDue && (() => onShowDue("overdue"))} />
+      <StatRow touch={touch} label="Due soon" count={dueSoon.length} tone="text-urgent-600" zeroTone="text-urgent-600" active={dueFilter === "soon"} onClick={onShowDue && (() => onShowDue("soon"))} />
+      <StatRow touch={touch} label="Overdue" count={overdue.length} tone="text-danger-600" active={dueFilter === "overdue"} onClick={onShowDue && (() => onShowDue("overdue"))} />
     </div>
   );
 }
 
-function StatRow({ label, count, tone, zeroTone = "text-slate-400", active, onClick }) {
+function StatRow({ touch, label, count, tone, zeroTone = "text-slate-400", active, onClick }) {
+  if (touch) {
+    const open = onClick && count > 0;
+    const Row = open ? "button" : "div";
+    return (
+      <Row {...(open && { type: "button", onClick })} className="stat-touch-row">
+        <span className="flex-1 text-left">{label}</span>
+        <span className={`font-semibold tabular-nums ${count ? tone : "text-slate-500"}`}>{count}</span>
+        {open ? <ChevronRightIcon className="h-4 w-4 text-slate-400" /> : <span className="w-4" />}
+      </Row>
+    );
+  }
   const content = (
     <>
       <span className={`text-xs font-medium ${active ? "text-slate-800" : "text-slate-500"}`}>{label}</span>

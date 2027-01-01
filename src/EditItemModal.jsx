@@ -1,3 +1,4 @@
+import { formatDate } from "./dates";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import BottomSheet from "./BottomSheet";
 import { canvasEditedFields, canvasVersion } from "./canvasManage";
@@ -16,7 +17,7 @@ const isMobile = () => window.matchMedia("(max-width: 767px)").matches;
 const FALLBACK_COLOR = "#94a3b8";
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 // Jan 4, 2026 was a Sunday, so the week from there names the days in DAYS order, in the user's language
-const dayName = (index, weekday) => new Date(2026, 0, 4 + index).toLocaleDateString(undefined, { weekday });
+const dayName = (index, weekday) => formatDate(new Date(2026, 0, 4 + index), { weekday });
 // What "Stop after" counts: a weekly repeat on several days still counts weeks
 const REPEAT_UNITS = { daily: "days", weekly: "weeks", monthly: "months" };
 const TYPE_OPTIONS = [{ id: "task", label: "Task" }, { id: "event", label: "Event" }];
@@ -73,7 +74,9 @@ const STYLES = {
     group: "mt-5 border-t border-slate-100 pt-5",
     slot: "flex min-h-12 w-full items-center justify-center gap-1.5 rounded-[var(--mobile-radius-control)] border border-dashed border-slate-300 text-[15px] text-slate-500",
     link: "inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-[var(--tint)]",
-    remove: "mobile-hit text-subhead font-medium text-slate-400",
+    remove: "inline-flex min-h-11 min-w-11 items-center text-subhead font-medium text-slate-500",
+    // Under its field, where a full-height target takes nothing from the field's own
+    removeBelow: true,
     hint: "text-subhead text-slate-400",
     error: "mt-1.5 text-subhead text-danger-600",
     day: "h-11 w-11 text-sm",
@@ -81,7 +84,7 @@ const STYLES = {
     dayOff: "bg-slate-100 text-slate-600",
     row: "text-[15px] text-slate-800",
     segmented: "grid w-44",
-    segment: "px-2 py-1.5 text-subhead",
+    segment: "min-h-11 px-2 text-subhead",
     primary: "mobile-sheet-primary",
     secondary: "mobile-sheet-secondary",
     outline: "mobile-sheet-secondary",
@@ -145,9 +148,10 @@ function Field({ id, label, s, action, className = "", children }) {
     <div className={`min-w-0 ${className}`}>
       <div className="flex items-baseline justify-between gap-2">
         <label htmlFor={id} className={s.label}>{label}</label>
-        {action}
+        {!s.removeBelow && action}
       </div>
       {children}
+      {s.removeBelow && action}
     </div>
   );
 }
@@ -168,7 +172,8 @@ function Select({ id, value, onChange, s, dot, children }) {
 
 function DayPicker({ labelId, days, onToggle, s, mobile }) {
   return (
-    <div role="group" aria-labelledby={labelId} className={`flex ${mobile ? "justify-between" : "gap-1.5"}`}>
+    // Two rows on the narrowest phones, where seven 44px days don't fit in one
+    <div role="group" aria-labelledby={labelId} className={mobile ? "grid grid-cols-4 justify-items-center gap-y-2 min-[360px]:flex min-[360px]:justify-between" : "flex gap-1.5"}>
       {DAYS.map((day, index) => {
         const on = days.includes(day);
         return (
@@ -283,7 +288,7 @@ export default function EditItemModal({ item, courses, projects = [], milestones
   const projectMilestones = milestones.filter((milestone) => milestone.projectId === form.projectId && milestone.id !== current.id);
   const selectedDays = form.repeatDays.length ? form.repeatDays : [DAYS[(form.dueDate ? parseDateKey(form.dueDate) : new Date()).getDay()]];
   const canvasEdited = current.canvas?.synced && !isMilestone ? canvasEditedFields(patch, current.canvas.synced) : [];
-  const occurrenceLabel = current.occurrenceDate ? parseDateKey(current.occurrenceDate).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "";
+  const occurrenceLabel = current.occurrenceDate ? formatDate(parseDateKey(current.occurrenceDate), { weekday: "short", month: "short", day: "numeric" }) : "";
   const heading = `Edit ${form.type}`;
   const subtitle = isMilestone ? "Reached when its tasks are done" : storedRepeats ? "Changes apply to every repeat" : null;
   const deleteLabel = canSkip ? "Delete…" : storedRepeats ? "Delete all repeats" : mobile ? `Delete ${form.type}` : "Delete";
@@ -532,7 +537,7 @@ export default function EditItemModal({ item, courses, projects = [], milestones
               <Field id={id("milestone")} label="Milestone" s={s}>
                 <Select id={id("milestone")} value={form.milestoneId} onChange={(value) => update("milestoneId", value)} s={s}>
                   <option value="">No milestone</option>
-                  {projectMilestones.map((milestone) => <option key={milestone.id} value={milestone.id}>◆ {milestone.title}</option>)}
+                  {projectMilestones.map((milestone) => <option key={milestone.id} value={milestone.id}>{mobile ? milestone.title : `◆ ${milestone.title}`}</option>)}
                 </Select>
               </Field>
             </div>
@@ -601,6 +606,7 @@ export default function EditItemModal({ item, courses, projects = [], milestones
         label={heading}
         title={heading}
         className="has-footer"
+        closeButton={false}
         canDismiss={() => {
           if (!dirty) return true;
           openConfirm("discard");

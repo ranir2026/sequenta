@@ -30,6 +30,8 @@ export function useSwipeToDelete(rowRef, onDelete) {
   function setX(x) {
     xRef.current = x;
     if (surfaceRef.current) surfaceRef.current.style.transform = x ? `translateX(${x}px)` : "";
+    // Delete is drawn only while the row is off it, or its red would fringe the rounded corners
+    rowRef.current?.toggleAttribute("data-swiped", x !== 0);
   }
 
   function springTo(target, velocity = 0, onComplete) {

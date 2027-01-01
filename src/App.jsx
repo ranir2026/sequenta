@@ -1,4 +1,5 @@
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { formatDate } from "./dates";
+import { Suspense, lazy, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useAccountState, useLocalStorage } from "./useLocalStorage";
 import { accountDataKey, forgetAccountCopy } from "./deviceData";
@@ -7,6 +8,11 @@ import StatsBar from "./StatsBar";
 import AddTodoForm from "./AddTodoForm";
 import TodoItem, { MilestoneCard } from "./TodoItem";
 import CalendarView from "./CalendarView";
+import MobileCalendar from "./MobileCalendar";
+import MobileProfile from "./MobileProfile";
+import MobileTasks from "./MobileTasks";
+import MobileDock from "./MobileDock";
+import { useLatestCallbacks } from "./useLatestCallbacks";
 import ActivityHeatmap from "./ActivityHeatmap";
 import SegmentedControl from "./SegmentedControl";
 import { useGlobalKeybinds } from "./useGlobalKeybinds";
@@ -34,7 +40,7 @@ import { hasCanvasData } from "./canvasSync";
 import { settingsBeforeImport } from "./canvasImport";
 import { applyCourseMatches } from "./canvasCourses";
 import { LINK_BROKEN_CODES, disconnectFeed, reassignCategory, remapCanvasCourse, withoutDueMoved } from "./canvasManage";
-import { CanvasCard, CanvasCoursesNotice, CanvasLinkNotice, CanvasMobilePanel } from "./CanvasUI";
+import { CanvasCard, CanvasCoursesNotice, CanvasLinkNotice } from "./CanvasUI";
 import { CanvasActionsContext } from "./canvasStatus";
 import { useCanvasSync } from "./useCanvasSync";
 import GettingStarted from "./GettingStarted";
@@ -111,6 +117,17 @@ function ArchiveIcon() {
   );
 }
 
+// Keeps what's inside mounted but not redrawn while it's off screen (a hidden layout or phone tab), so
+// its drafts and scroll survive. It catches up with everything the moment it's active again.
+const Freeze = memo(function Freeze({ children }) {
+  return children;
+}, (previous, next) => !next.active);
+
+// The other phone tabs likewise redraw only when something they're given changes (MobileTasks is
+// memoized where it's defined)
+const PhoneCalendar = memo(MobileCalendar);
+const PhoneProfile = memo(MobileProfile);
+
 // An empty list says why it's empty and offers the way out
 function EmptyList({ title, detail, action, onAction }) {
   return (
@@ -133,7 +150,7 @@ function dateGroupLabel(dateKey, today) {
   if (daysAway === 0) return "Today";
   if (daysAway === 1) return "Tomorrow";
   if (daysAway === -1) return "Yesterday";
-  return date.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+  return formatDate(date, { weekday: "long", month: "short", day: "numeric" });
 }
 
 export default function App() {
@@ -232,11 +249,12 @@ export default function App() {
   const leaveTimerRef = useRef(null);
   const tabScrollRef = useRef({});
   const tabScrollReadyRef = useRef(false);
-  const [mobileScrolled, setMobileScrolled] = useState(false);
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [mobileAddOpen, setMobileAddOpen] = useState(false);
-  const [mobileSelectedDate, setMobileSelectedDate] = useState(() => new Date().toLocaleDateString("en-CA"));
-  const [mobileCalendarMode, setMobileCalendarMode] = useState("month");
+  // The day the phone's calendar is showing, which new items land on while that tab is up
+  const [calendarDate, setCalendarDate] = useState(null);
+  // What the Profile tab asks of the other screens: { kind, at } for due tasks, { at } for categories
+  const [dueRequest, setDueRequest] = useState(null);
+  const [categoriesRequest, setCategoriesRequest] = useState(null);
   // { id, message, undo }; it stays mounted while `toastLeaving` plays its exit
   const [toast, setToast] = useState(null);
   const [toastLeaving, setToastLeaving] = useState(false);
@@ -245,14 +263,14 @@ export default function App() {
   const listScrollRef = useRef(null);
   const addInputRef = useRef(null);
   const categoryInputRef = useRef(null);
-  const mobileCategoryInputRef = useRef(null);
   const searchInputRef = useRef(null);
-  const mobileSearchInputRef = useRef(null);
   const taskListRef = useRef(null);
   const calendarRef = useRef(null);
+  // The phone's calendar hands out its own, so neither layout's calendar takes the other's place
+  const mobileCalendarRef = useRef(null);
   const now = new Date();
-  const dayName = now.toLocaleDateString(undefined, { weekday: "long" });
-  const monthDate = now.toLocaleDateString(undefined, { month: "long", day: "numeric" });
+  const dayName = formatDate(now, { weekday: "long" });
+  const monthDate = formatDate(now, { month: "long", day: "numeric" });
   const resolvedKeymap = useMemo(() => ({ ...DEFAULT_KEYMAP, ...keymap }), [keymap]);
   // Archived categories keep their tasks but are hidden from everywhere new items are created
   const activeCourses = useMemo(() => courses.filter((c) => !c.archived), [courses]);
@@ -284,13 +302,6 @@ export default function App() {
     if (params.get("error") || params.get("error_code")) clearHash();
   }, []);
 
-  useEffect(() => {
-    const onScroll = () => setMobileScrolled(window.scrollY > 4);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
   const handleSyncError = useCallback((message) => setSyncError(message), []);
   const { lastSyncedAt, pulledAt, saveNow } = useSyncedData(session?.user, todos, setTodos, courses, setCourses, quickLinks, setQuickLinks, storedPlanner, setPlanner, canvas, setCanvas, handleSyncError, storedPrefs, setPrefs);
   // The account a person chose to sign out of (or delete). Once the app has let go of it, so nothing
@@ -307,7 +318,7 @@ export default function App() {
     : syncError
     ? "Not synced, retrying"
     : lastSyncedAt
-    ? `Synced at ${lastSyncedAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`
+    ? `Synced at ${formatDate(lastSyncedAt, { hour: "numeric", minute: "2-digit" })}`
     : "Connecting…";
   // Canvas import needs the server, and the saved settings loaded first so an import can't
   // replace settings this device hasn't seen yet
@@ -316,6 +327,11 @@ export default function App() {
   const canvasSync = useCanvasSync({ enabled: canvasReady, userId: session?.user?.id ?? null, pulledAt, todos, courses, canvas, setTodos, setCourses, setCanvas });
   const canvasNoticeCourses = canvasSync.unmapped.filter((course) => !hiddenCourseKeys.includes(course.key));
   const sideColumn = useMediaQuery(SIDE_COLUMN_QUERY);
+  // Each layout is built the first time the window is its size (the phone one under 768px), and frozen
+  // from then on whenever the other is showing
+  const wide = useMediaQuery("(min-width: 768px)");
+  const [built, setBuilt] = useState(() => ({ wide, narrow: !wide }));
+  if (wide ? !built.wide : !built.narrow) setBuilt({ ...built, [wide ? "wide" : "narrow"]: true });
   // A check that failed on its own (not one the user asked for) gets only a quiet note in the sync pill
   const canvasQuietError = canvasSync.error && !canvasSync.error.manual && !LINK_BROKEN_CODES.has(canvasSync.error.code) ? canvasSync.error : null;
   const showCanvasPill = !syncError && Boolean(canvasQuietError) && canvasQuietError !== seenCanvasError;
@@ -408,6 +424,13 @@ export default function App() {
     if ((prefs.manualAdds ?? 0) + 1 >= MANUAL_ADDS_FOR_TIP) offerTip("pressN");
   }
 
+  // Focused inside the same tap, which is what lets iOS raise the keyboard. The sheet downloads on its
+  // own (see deferred.js), so on a very early tap the field may not be there yet.
+  function openMobileAdd() {
+    flushSync(() => setMobileAddOpen(true));
+    document.getElementById("mobile-add-input")?.focus({ preventScroll: true });
+  }
+
   function openShortcuts() {
     setShortcutsOpen(true);
     updatePrefs((current) => (checklistShown(current) ? markStep(current, "shortcuts") : null));
@@ -417,10 +440,7 @@ export default function App() {
   function focusCategoryField(mobile) {
     if (mobile) {
       switchMobileTab("profile");
-      requestAnimationFrame(() => {
-        mobileCategoryInputRef.current?.scrollIntoView({ block: "center" });
-        mobileCategoryInputRef.current?.focus({ preventScroll: true });
-      });
+      setCategoriesRequest((last) => ({ at: (last?.at ?? 0) + 1 }));
       return;
     }
     requestAnimationFrame(() => categoryInputRef.current?.focus());
@@ -452,7 +472,7 @@ export default function App() {
     const mobile = guideOpen === "mobile";
     setGuideOpen(null);
     if (target === "quickAdd") {
-      if (mobile) setMobileAddOpen(true);
+      if (mobile) openMobileAdd();
       else openQuickAdd();
     } else if (target === "category") focusCategoryField(mobile);
     else if (target === "today") setTodayOpen(true);
@@ -639,7 +659,7 @@ export default function App() {
     setTodos((prev) => prev.map((t) => t.id === id ? { ...t, skipDates: [...new Set([...(t.skipDates ?? []), occurrenceDate])] } : t));
     setEditingItem(null);
     if (skipped.skipDates?.includes(occurrenceDate)) return;
-    const day = parseDateKey(occurrenceDate).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const day = formatDate(parseDateKey(occurrenceDate), { month: "short", day: "numeric" });
     showUndo(
       () => setTodos((prev) => prev.map((t) => t.id === id ? { ...t, skipDates: (t.skipDates ?? []).filter((date) => date !== occurrenceDate) } : t)),
       `Removed “${skipped.title}” on ${day}`,
@@ -684,14 +704,6 @@ export default function App() {
   function openPlannerToday() {
     setPlannerTabRequest({ tab: "today" });
     setPlannerOpen(true);
-  }
-
-  // Whether checking off this list row removes it from the current filter (vs. a repeating
-  // task that just moves on to its next occurrence)
-  function leavesListOnComplete(task) {
-    if (filter !== "active") return false;
-    const stored = todos.find((t) => t.id === task.id);
-    return !stored || !isRepeating(stored) || resolveTask(toggleOccurrence(stored, task.occurrenceDate)).completed;
   }
 
   // List rows show a repeating task's current occurrence; edit the stored series instead.
@@ -781,23 +793,15 @@ export default function App() {
   useLayoutEffect(() => {
     if (!tabScrollReadyRef.current) { tabScrollReadyRef.current = true; return; }
     window.scrollTo(0, tabScrollRef.current[mobileTab] ?? 0);
+    // Headers follow the scroll, and the one now showing needs a look even if the position didn't move
+    window.dispatchEvent(new Event("scroll"));
   }, [mobileTab]);
 
+  // The tab on screen, unless the add sheet is over it: opening the sheet doesn't redraw the list, and
+  // what it adds is there as soon as it closes
+  const tabActive = (id) => mobileTab === id && !mobileAddOpen;
   const tabPanelHidden = (id) => mobileTab !== id && leavingTab !== id;
   const tabPanelClass = (id) => `mobile-tab-panel ${mobileTab !== id && leavingTab === id ? "is-leaving" : ""}`;
-
-  // The search field stays mounted so it can animate out as well as in. Opening commits
-  // synchronously so the field is no longer inert when it's focused inside the tap, which is
-  // what lets iOS raise the keyboard.
-  function toggleMobileSearch() {
-    if (mobileSearchOpen) {
-      mobileSearchInputRef.current?.blur();
-      setMobileSearchOpen(false);
-      return;
-    }
-    flushSync(() => setMobileSearchOpen(true));
-    mobileSearchInputRef.current?.focus({ preventScroll: true });
-  }
 
   function switchMobileTab(id) {
     if (id === mobileTab) return;
@@ -812,20 +816,31 @@ export default function App() {
     setMobileTab(id);
   }
 
+  // Profile's counts: the Tasks tab, from the top, on just those tasks
+  function showDueOnPhone(kind) {
+    setDueRequest((last) => ({ kind, at: (last?.at ?? 0) + 1 }));
+    tabScrollRef.current.tasks = 0;
+    switchMobileTab("tasks");
+  }
+
   function undoLastAction() {
     if (!toast || toastLeaving) return;
     toast.undo();
     dismissToast();
   }
 
-  function addCourse(e) {
-    e.preventDefault();
-    if (!newCourseName.trim()) return;
+  function addCategory(name) {
+    if (!name.trim()) return;
     setCourses((prev) => [
       ...prev,
-      { id: crypto.randomUUID(), name: newCourseName.trim(), color: COURSE_COLOR_PALETTE[prev.length % COURSE_COLOR_PALETTE.length] },
+      { id: crypto.randomUUID(), name: name.trim(), color: COURSE_COLOR_PALETTE[prev.length % COURSE_COLOR_PALETTE.length] },
     ]);
-    setNewCourseName("");
+  }
+
+  function addCourse(e) {
+    e.preventDefault();
+    addCategory(newCourseName);
+    if (newCourseName.trim()) setNewCourseName("");
   }
 
   function addQuickLink(label, rawUrl) {
@@ -833,6 +848,10 @@ export default function App() {
     let url = rawUrl.trim();
     if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
     setQuickLinks((prev) => [...prev, { id: crypto.randomUUID(), label: label.trim(), url }]);
+  }
+
+  function removeQuickLink(id) {
+    setQuickLinks((prev) => prev.filter((item) => item.id !== id));
   }
 
   function updateCourseColor(id, color) {
@@ -844,10 +863,13 @@ export default function App() {
     setEditingCourseName(course.name);
   }
 
+  function renameCourse(id, name) {
+    if (!name.trim()) return;
+    setCourses((prev) => prev.map((c) => (c.id === id ? { ...c, name: name.trim() } : c)));
+  }
+
   function submitRenameCourse() {
-    if (editingCourseName.trim()) {
-      setCourses((prev) => prev.map((c) => (c.id === editingCourseId ? { ...c, name: editingCourseName.trim() } : c)));
-    }
+    renameCourse(editingCourseId, editingCourseName);
     setEditingCourseId(null);
   }
 
@@ -962,10 +984,6 @@ export default function App() {
   // Keyboard selection walks the rows in the order they're drawn
   const orderedTasks = groupedTasks ? groupedTasks.flatMap((g) => g.blocks.flatMap((block) => block.task ? [block.task] : block.tasks)) : visibleTasks;
 
-  const mobileAgenda = useMemo(() => {
-    return todos.filter((todo) => todo.dueDate === mobileSelectedDate).sort((a, b) => (a.startTime || "99:99").localeCompare(b.startTime || "99:99"));
-  }, [todos, mobileSelectedDate]);
-
   useEffect(() => {
     if (!selectedId || view !== "list") return;
     document.querySelector(`[data-task-id="${selectedId}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -987,6 +1005,9 @@ export default function App() {
     setSelectedId(orderedTasks[nextIndex].id);
   }
 
+  // Asked at the time of the key press, so the command list never holds a stale answer
+  const shiftCalendar = (delta) => (window.matchMedia?.("(max-width: 767px)").matches ? mobileCalendarRef : calendarRef).current?.shift(delta);
+
   useGlobalKeybinds(
     resolvedKeymap,
     {
@@ -1004,8 +1025,8 @@ export default function App() {
       calendarMonth: () => { setView("calendar"); setCalendarMode("month"); },
       calendarWeek: () => { setView("calendar"); setCalendarMode("week"); },
       calendarDay: () => { setView("calendar"); setCalendarMode("day"); },
-      calendarPrevious: () => view === "calendar" && calendarRef.current?.shift(-1),
-      calendarNext: () => view === "calendar" && calendarRef.current?.shift(1),
+      calendarPrevious: () => view === "calendar" && shiftCalendar(-1),
+      calendarNext: () => view === "calendar" && shiftCalendar(1),
       focusSearch: () => searchInputRef.current?.focus(),
       toggleSort: () => setSortBy((current) => current === "course" ? "date" : "course"),
       quickLink: () => setQuickLinkOpen(true),
@@ -1032,8 +1053,8 @@ export default function App() {
       { id: "calendarMonth", label: "Show month calendar", run: () => { setView("calendar"); setCalendarMode("month"); } },
       { id: "calendarWeek", label: "Show week calendar", run: () => { setView("calendar"); setCalendarMode("week"); } },
       { id: "calendarDay", label: "Show day calendar", run: () => { setView("calendar"); setCalendarMode("day"); } },
-      { id: "calendarPrevious", label: "Previous calendar period", run: () => view === "calendar" && calendarRef.current?.shift(-1) },
-      { id: "calendarNext", label: "Next calendar period", run: () => view === "calendar" && calendarRef.current?.shift(1) },
+      { id: "calendarPrevious", label: "Previous calendar period", run: () => view === "calendar" && shiftCalendar(-1) },
+      { id: "calendarNext", label: "Next calendar period", run: () => view === "calendar" && shiftCalendar(1) },
       { id: "focusSearch", label: "Focus task search", run: () => searchInputRef.current?.focus() },
       { id: "toggleSort", label: "Toggle date/category sort", run: () => setSortBy((current) => current === "course" ? "date" : "course") },
       { id: "quickLink", label: "Add quick link", run: () => setQuickLinkOpen(true) },
@@ -1075,6 +1096,54 @@ export default function App() {
   }
 
   useEffect(() => () => { clearTimeout(undoTimerRef.current); clearTimeout(toastLeaveTimerRef.current); }, []);
+
+  // The phone's tabs and dock are memoized, so what they're given has to stay the same until it
+  // really changes
+  const phone = useLatestCallbacks({
+    onToggle: toggleTodo,
+    onDelete: deleteTodo,
+    onEdit: editItem,
+    onSelectTab: switchMobileTab,
+    onAdd: openMobileAdd,
+    onShowDue: showDueOnPhone,
+    onAddCategory: addCategory,
+    onRenameCategory: renameCourse,
+    onRecolorCategory: updateCourseColor,
+    onArchiveCategory: setCourseArchived,
+    onDeleteCategory: deleteCourse,
+    onRemoveQuickLink: removeQuickLink,
+    onAddQuickLink: () => setQuickLinkOpen(true),
+    onOpenGuide: () => setGuideOpen("mobile"),
+    onOpenPrivacy: () => setPrivacyOpen("mobile"),
+    onSignOut: signOutFlow.signOut,
+    onSignOutAnyway: signOutFlow.signOutAnyway,
+    onConnectCanvas: openCanvasConnect,
+    onManageCanvas: () => setCanvasSettingsOpen(true),
+    onFixCanvas: openCanvasReplace,
+  });
+  // Whether checking off a task completes it, rather than a repeating one moving on to its next date.
+  // The list asks while it draws, so this follows `todos` itself.
+  const willComplete = useCallback((task) => {
+    const stored = todos.find((t) => t.id === task.id);
+    return !stored || !isRepeating(stored) || resolveTask(toggleOccurrence(stored, task.occurrenceDate)).completed;
+  }, [todos]);
+  const canRemoveCategory = useCallback((course) => courses.length > 1 && (course.archived || activeCourses.length > 1), [courses, activeCourses]);
+  const openCounts = useMemo(() => {
+    const counts = {};
+    for (const todo of resolvedTodos) if (!todo.completed) counts[todo.courseId] = (counts[todo.courseId] ?? 0) + 1;
+    return counts;
+  }, [resolvedTodos]);
+  const phoneSignOutFlow = useMemo(() => ({ status: signOutFlow.status, signOut: phone.onSignOut, signOutAnyway: phone.onSignOutAnyway }), [signOutFlow.status, phone]);
+  const phoneCanvasPanel = useMemo(
+    () => (canvasAvailable ? { ready: canvasReady, canvas, sync: canvasSync, onConnect: phone.onConnectCanvas, onManage: phone.onManageCanvas, onFix: phone.onFixCanvas } : null),
+    // canvasSync is a new object each render; these are the parts of it the row shows or calls
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [canvasAvailable, canvasReady, canvas, canvasSync.syncing, canvasSync.error, canvasSync.syncNow, phone],
+  );
+  // Changes when time alone changes what the screens say: a new day, or a task turning due soon or
+  // overdue. Without it a memoized screen would keep yesterday's words.
+  const clockNow = new Date();
+  const clock = `${toDateKey(clockNow)}:${resolvedTodos.filter((todo) => isOverdue(todo, clockNow)).length}:${resolvedTodos.filter((todo) => isDueSoon(todo, clockNow)).length}`;
 
   if (isSupabaseConfigured && authLoading) {
     return <LoadingScreen />;
@@ -1140,7 +1209,7 @@ export default function App() {
                 <a href={link.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate rounded-lg px-1 py-1 text-xs font-medium text-course-600 hover:bg-course-50 hover:text-course-700" title={link.url}>
                   {link.label}
                 </a>
-                <button onClick={() => setQuickLinks((prev) => prev.filter((item) => item.id !== link.id))} className="row-action shrink-0 rounded-full px-1 text-xs text-slate-400 hover:text-danger-500" aria-label={`Delete ${link.label}`}>
+                <button onClick={() => removeQuickLink(link.id)} className="row-action shrink-0 rounded-full px-1 text-xs text-slate-400 hover:text-danger-500" aria-label={`Delete ${link.label}`}>
                   ×
                 </button>
               </li>
@@ -1165,21 +1234,85 @@ export default function App() {
 
   return (
     <CanvasActionsContext.Provider value={canvasActions}>
+      {built.narrow && (
+      <Freeze active={!wide}>
       <div className="mobile-app md:hidden">
-        <header className={`mobile-header ${mobileScrolled ? "is-scrolled" : ""} ${mobileTab === "calendar" ? "mobile-calendar-header" : ""} ${mobileSearchOpen ? "is-searching" : ""}`}>
-          {mobileTab !== "calendar" && <div className="mobile-title"><h1>{MOBILE_TABS.find((tab) => tab.id === mobileTab)?.label}</h1><p className="mobile-date">{now.toLocaleDateString(undefined, { month: "short", day: "numeric" })} <span>•</span> {now.toLocaleDateString(undefined, { weekday: "long" })}</p></div>}
-          <button type="button" onClick={toggleMobileSearch} className="mobile-icon-button mobile-hit" aria-label="Toggle search" aria-expanded={mobileSearchOpen}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L20 20" /></svg></button>
-          <div className={`mobile-search-inline ${mobileSearchOpen ? "is-open" : ""}`} inert={!mobileSearchOpen}><input ref={mobileSearchInputRef} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search tasks and notes..." enterKeyHint="search" /></div>
-        </header>
+        {/* Each tab draws its own header (MobileHeader), which sticks within its panel */}
         <main style={{ position: "relative", overflowX: "clip", "--tab-shift": `${mobileTabShift}px`, "--leave-offset": `${leaveOffset}px` }}>
-          <div hidden={tabPanelHidden("tasks")} className={`mobile-content ${tabPanelClass("tasks")}`}><section><div className="mobile-pill-row"><button type="button" onClick={() => setCourseFilter("all")} className={`mobile-pill ${courseFilter === "all" ? "mobile-pill-active" : ""}`}>All</button>{courses.map((course) => <button type="button" key={course.id} onClick={() => setCourseFilter(course.id)} className={`mobile-pill ${courseFilter === course.id ? "mobile-pill-active" : ""}`}><span style={{ backgroundColor: course.color }} />{course.name}</button>)}</div>{listIntro(true)}{canvasAvailable && <CanvasLinkNotice variant="mobile" canvas={canvas} onFix={openCanvasReplace} />}{canvasAvailable && <CanvasCoursesNotice variant="mobile" courses={canvasNoticeCourses} onMatch={openCanvasMatch} onDismiss={() => setHiddenCourseKeys((keys) => [...keys, ...canvasNoticeCourses.map((course) => course.key)])} />}{orderedTasks.length === 0 ? (showEmpty ? <div className="mobile-empty">No tasks here.</div> : null) : <div className="space-y-5">{(groupedTasks || [{ course: null, tasks: visibleTasks }]).map((group) => <div key={group.course?.id || "all"}>{group.course && <div className="mobile-group-label"><span style={{ backgroundColor: group.course.color }} />{group.course.name}</div>}<ul className="space-y-2">{(group.blocks ?? group.tasks.map((task) => ({ key: task.id, task }))).map((block) => block.task ? <TodoItem key={block.key} mobile leavesOnComplete={leavesListOnComplete(block.task)} todo={block.task} course={courseMap[block.task.courseId]} project={projectMap[block.task.projectId]} onToggle={toggleTodo} onDelete={deleteTodo} onEdit={editItem} selected={block.task.id === selectedId} /> : <MilestoneCard key={block.key} mobile milestone={block.milestone} tasks={block.tasks} course={courseMap[group.course.id]} project={projectMap[block.milestone.projectId]} leavesOnComplete={leavesListOnComplete} onToggle={toggleTodo} onDelete={deleteTodo} onEdit={editItem} selectedId={selectedId} />)}</ul></div>)}</div>}{resolvedTodos.some((todo) => todo.completed) && <button type="button" onClick={() => setFilter(filter === "active" ? "all" : "active")} className="mobile-show-completed mobile-hit">{filter === "active" ? "Show completed" : "Hide completed"}</button>}</section></div>
-          <div hidden={tabPanelHidden("calendar")} className={`mobile-content mobile-calendar-content ${tabPanelClass("calendar")}`}><section className="mobile-calendar-section"><CalendarView ref={calendarRef} todos={todosView} courseMap={courseMap} mode={mobileCalendarMode} compact onModeChange={setMobileCalendarMode} onEdit={editItem} onSelectDate={(date) => { setMobileSelectedDate(date); setMobileCalendarMode("day"); }} onQuickAdd={(title, dueDate) => addTodo({ type: "task", title, courseId: null, dueDate, priority: "normal" })} /></section></div>
-          <div hidden={tabPanelHidden("profile")} className={`mobile-content ${tabPanelClass("profile")}`}><section className="mobile-profile space-y-3"><div className="mobile-section-heading mobile-account"><div className="min-w-0"><p className="mobile-email-heading">{session?.user?.email || "Local account"}</p><p className="mobile-account-status">{syncStatus}</p></div>{session && <button type="button" onClick={signOutFlow.signOut} aria-disabled={signOutFlow.status === "saving"} className="mobile-filter-button mobile-hit aria-disabled:opacity-60">{signOutFlow.status === "saving" ? "Signing out…" : "Sign out"}</button>}</div>{signOutFlow.status === "unsaved" && <SignOutNotice className="text-subhead" onRetry={signOutFlow.signOut} onSignOutAnyway={signOutFlow.signOutAnyway} />}<h3 className="mobile-group-title">Overview</h3><StatsBar todos={todosView} /><ActivityHeatmap todos={todos} /><h3 className="mobile-group-title">Manage</h3>{canvasAvailable && <CanvasMobilePanel ready={canvasReady} canvas={canvas} sync={canvasSync} onConnect={openCanvasConnect} onManage={() => setCanvasSettingsOpen(true)} onFix={openCanvasReplace} />}<section className="mobile-panel"><div className="mobile-panel-heading"><h3>Quick links</h3><span>{quickLinks.length}</span></div>{quickLinks.length ? <ul className="space-y-1">{quickLinks.map((link) => <li key={link.id} className="flex items-center justify-between"><a href={link.url} target="_blank" rel="noreferrer" className="truncate text-sm font-medium text-course-600">{link.label}</a><button type="button" onClick={() => setQuickLinks((prev) => prev.filter((item) => item.id !== link.id))} className="mobile-hit px-2 text-lg leading-none text-slate-400" aria-label={`Delete ${link.label}`}>×</button></li>)}</ul> : <p className="mobile-muted">Add the links you use most.</p>}<button type="button" onClick={() => setQuickLinkOpen(true)} className="mobile-panel-action"><span aria-hidden="true">+</span>Add link</button></section><section className="mobile-panel"><div className="mobile-panel-heading"><h3>Categories</h3><span>{courses.length}</span></div><ul className="space-y-2">{courses.map((course) => <li key={course.id} className="flex items-center gap-2"><label className="mobile-color-dot mobile-hit" style={{ backgroundColor: course.color }}><input type="color" value={course.color} onChange={(event) => updateCourseColor(course.id, event.target.value)} aria-label={`${course.name} color`} /></label><button type="button" onClick={() => startRenameCourse(course)} className={`min-w-0 flex-1 truncate text-left text-sm ${course.archived ? "text-slate-400" : "text-slate-700"}`}>{course.name}{course.archived && <span className="ml-1.5 text-caption font-medium text-slate-400">Archived</span>}</button><span className="text-xs text-slate-400">{resolvedTodos.filter((todo) => todo.courseId === course.id && !todo.completed).length}</span></li>)}</ul><form onSubmit={addCourse} className="mt-3 flex gap-2"><input ref={mobileCategoryInputRef} value={newCourseName} onChange={(event) => setNewCourseName(event.target.value)} placeholder="New category" aria-label="New category" className="mobile-field" /><button type="submit" className="mobile-add-button">Add</button></form></section><section className="mobile-panel"><div className="mobile-panel-heading"><h3>Help</h3></div><ul className="mobile-help-list"><li><button type="button" onClick={() => setGuideOpen("mobile")} className="mobile-help-row">User Guide<span aria-hidden="true">›</span></button></li>{session && <li><button type="button" onClick={() => setPrivacyOpen("mobile")} className="mobile-help-row">Privacy and your data<span aria-hidden="true">›</span></button></li>}</ul></section></section></div>
+          <div hidden={tabPanelHidden("tasks")} className={`mobile-content ${tabPanelClass("tasks")}`}>
+            <Freeze active={tabActive("tasks")}>
+            <MobileTasks
+              courses={courses}
+              courseMap={courseMap}
+              projectMap={projectMap}
+              tasks={resolvedTodos}
+              selectedId={selectedId}
+              clock={clock}
+              intro={whatsNewOpen || showChecklist ? listIntro(true) : null}
+              notices={canvasAvailable && (canvasNoticeCourses.length > 0 || canvas.feeds?.some((feed) => LINK_BROKEN_CODES.has(feed.status))) ? (
+                <>
+                  <CanvasLinkNotice variant="mobile" canvas={canvas} onFix={openCanvasReplace} />
+                  <CanvasCoursesNotice variant="mobile" courses={canvasNoticeCourses} onMatch={openCanvasMatch} onDismiss={() => setHiddenCourseKeys((keys) => [...keys, ...canvasNoticeCourses.map((course) => course.key)])} />
+                </>
+              ) : null}
+              gettingStarted={showChecklist}
+              dueRequest={dueRequest}
+              onToggle={phone.onToggle}
+              onDelete={phone.onDelete}
+              onEdit={phone.onEdit}
+              willComplete={willComplete}
+            />
+            </Freeze>
+          </div>
+          <div hidden={tabPanelHidden("calendar")} className={`mobile-content mobile-calendar-content ${tabPanelClass("calendar")}`}>
+            <Freeze active={tabActive("calendar")}>
+            <PhoneCalendar
+              todos={todosView}
+              clock={clock}
+              courseMap={courseMap}
+              calendarRef={mobileCalendarRef}
+              onEdit={phone.onEdit}
+              onSelectedDateChange={setCalendarDate}
+            />
+            </Freeze>
+          </div>
+          <div hidden={tabPanelHidden("profile")} className={`mobile-content ${tabPanelClass("profile")}`}>
+            <Freeze active={tabActive("profile")}>
+            <PhoneProfile
+              email={session?.user?.email}
+              signedIn={Boolean(session)}
+              syncStatus={syncStatus}
+              signOutFlow={phoneSignOutFlow}
+              clock={clock}
+              todos={todosView}
+              openCounts={openCounts}
+              courses={courses}
+              quickLinks={quickLinks}
+              canvasPanel={phoneCanvasPanel}
+              categoriesRequest={categoriesRequest}
+              onShowDue={phone.onShowDue}
+              onAddCategory={phone.onAddCategory}
+              onRenameCategory={phone.onRenameCategory}
+              onRecolorCategory={phone.onRecolorCategory}
+              onArchiveCategory={phone.onArchiveCategory}
+              onDeleteCategory={phone.onDeleteCategory}
+              canRemoveCategory={canRemoveCategory}
+              onRemoveQuickLink={phone.onRemoveQuickLink}
+              onAddQuickLink={phone.onAddQuickLink}
+              onOpenGuide={phone.onOpenGuide}
+              onOpenPrivacy={session ? phone.onOpenPrivacy : null}
+            />
+            </Freeze>
+          </div>
         </main>
-        <div className="mobile-dock"><button type="button" onClick={() => setMobileAddOpen(true)} className="mobile-add-fab" aria-label="Add task or event"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button><nav className="mobile-bottom-nav" aria-label="Primary navigation"><span aria-hidden="true" className="mobile-nav-indicator" style={{ transform: `translateX(${MOBILE_TABS.findIndex((tab) => tab.id === mobileTab) * 100}%)` }} />{MOBILE_TABS.map((item) => <button type="button" key={item.id} onPointerDown={(event) => event.isPrimary && event.button === 0 && switchMobileTab(item.id)} onClick={() => switchMobileTab(item.id)} aria-current={mobileTab === item.id ? "page" : undefined} className={mobileTab === item.id ? "mobile-nav-active" : ""}>{item.icon}{item.label}</button>)}</nav></div>
-        <MobileAddSheet open={mobileAddOpen} courses={activeCourses} onAdd={addTodo} onClose={closeMobileAdd} initialText={mobileAddText} onType={() => offerTip("quickAdd")} tip={tipProps("quickAdd", QUICK_ADD_TIP)} />
+        <MobileDock tabs={MOBILE_TABS} tab={mobileTab} onSelect={phone.onSelectTab} onAdd={phone.onAdd} />
+        <MobileAddSheet open={mobileAddOpen} courses={activeCourses} onAdd={addTodo} onClose={closeMobileAdd} initialText={mobileAddText} onType={() => offerTip("quickAdd")} tip={tipProps("quickAdd", QUICK_ADD_TIP)} defaultDate={mobileTab === "calendar" ? calendarDate : null} />
       </div>
+      </Freeze>
+      )}
 
+      {built.wide && (
+      <Freeze active={wide}>
       <div className="hidden h-screen overflow-hidden md:flex">
       {/* Two columns: the list runs to the right edge, so it keeps clear of the Today tab parked there */}
       <div className={`mx-auto flex h-full min-w-0 max-w-7xl flex-1 gap-4 overflow-hidden px-4 py-3 sm:px-6 ${sideColumn ? "" : "sm:pr-14"}`}>
@@ -1469,6 +1602,8 @@ export default function App() {
         onOpenPlanner={openPlannerToday}
       />
       </div>
+      </Freeze>
+      )}
       {toast && (
         <div key={toast.id} role="status" className={`undo-toast toast-layer glass-dark fixed bottom-4 left-1/2 z-50 flex max-w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 items-center gap-3 rounded-full px-4 py-2 text-xs text-white ${toastLeaving ? "is-leaving" : ""}`}>
           <span className="min-w-0 truncate">{toast.message}</span>

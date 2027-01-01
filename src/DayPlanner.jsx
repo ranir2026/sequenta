@@ -1,3 +1,4 @@
+import { formatDate } from "./dates";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { parseDateKey, resolveTask } from "./occurrences";
@@ -29,7 +30,7 @@ function isInside(element, x, y) {
 
 function dayLabel(dateKey, todayKey) {
   const offset = Math.round((parseDateKey(dateKey) - parseDateKey(todayKey)) / 86400000);
-  const date = parseDateKey(dateKey).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+  const date = formatDate(parseDateKey(dateKey), { weekday: "long", month: "short", day: "numeric" });
   if (offset === 0) return { title: "Today", date };
   if (offset === 1) return { title: "Tomorrow", date };
   if (offset === -1) return { title: "Yesterday", date };
@@ -37,7 +38,7 @@ function dayLabel(dateKey, todayKey) {
 }
 
 function shortDue(dueDate) {
-  return parseDateKey(dueDate).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return formatDate(parseDateKey(dueDate), { month: "short", day: "numeric" });
 }
 
 function trayMeta(sectionId, todo) {
@@ -490,7 +491,7 @@ export default function DayPlanner({ todos, courseMap, toolbar, planner, updateP
   const plannedDone = blocks.filter((block) => block.done).length;
   const label = dayLabel(dateKey, todayKey);
   const traySections = [
-    { id: "overdue", title: dateKey === todayKey ? "Overdue" : `Due before ${parseDateKey(dateKey).toLocaleDateString(undefined, { weekday: "short" })}`, items: tray.overdue, tone: "text-danger-600" },
+    { id: "overdue", title: dateKey === todayKey ? "Overdue" : `Due before ${formatDate(parseDateKey(dateKey), { weekday: "short" })}`, items: tray.overdue, tone: "text-danger-600" },
     { id: "today", title: dateKey === todayKey ? "Due today" : dateKey === addDays(todayKey, 1) ? "Due tomorrow" : "Due this day", items: tray.dueToday, tone: "text-todo-700" },
     { id: "undated", title: "No date", items: tray.undated, tone: "text-slate-500" },
     { id: "upcoming", title: "Upcoming", items: tray.upcoming, tone: "text-slate-500" },
@@ -500,7 +501,7 @@ export default function DayPlanner({ todos, courseMap, toolbar, planner, updateP
     ? "Add something for today"
     : dateKey === addDays(todayKey, 1)
     ? "Add something for tomorrow"
-    : `Add something for ${parseDateKey(dateKey).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`;
+    : `Add something for ${formatDate(parseDateKey(dateKey), { weekday: "short", month: "short", day: "numeric" })}`;
   const nothingFound = searching && traySections.every((section) => section.items.length === 0) && inboxItems.length === 0;
   const showGhost = drag && (drag.kind === "new" ? !drag.overGrid : drag.kind === "move" && !drag.overGrid);
   // The picked-up row stays dimmed until its ghost has landed back on it

@@ -3,8 +3,12 @@ import { isOverdue, parseDateKey } from "./occurrences";
 import { useSwipeToDelete } from "./useSwipeToDelete";
 import { extractLinks } from "./noteLinks";
 import { courseAccentStyle, courseChipStyle, getCourseColor } from "./courseColors";
+import { ExternalLinkIcon } from "./icons";
 import { CanvasDueFlag, CanvasSourceChips } from "./CanvasUI";
 import { CanvasActionsContext } from "./canvasStatus";
+import MobileRowDetails from "./MobileRowDetails";
+import { collapseRow } from "./collapseRow";
+import { formatDate } from "./dates";
 
 // Links in the notes, minus the one the Canvas chip already opens
 function noteLinks(todo, canvasOn) {
@@ -15,7 +19,7 @@ function noteLinks(todo, canvasOn) {
 function formatTime(t) {
   const [h, m] = t.split(":").map(Number);
   const d = new Date(2000, 0, 1, h, m);
-  return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return formatDate(d, { hour: "numeric", minute: "2-digit" });
 }
 
 function timeRangeLabel(todo) {
@@ -28,7 +32,7 @@ function dueLabel(todo, isEvent) {
   if (!dueDate) return null;
   const due = parseDateKey(dueDate);
   const now = new Date();
-  if (isEvent) return { text: `On ${due.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`, tone: "text-slate-500 bg-slate-100" };
+  if (isEvent) return { text: `On ${formatDate(due, { month: "short", day: "numeric" })}`, tone: "text-slate-500 bg-slate-100" };
 
   if (isOverdue(todo, now)) return { text: "Overdue", tone: "text-danger-600 bg-danger-500/10" };
   const diffDays = Math.round((due - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
@@ -37,8 +41,8 @@ function dueLabel(todo, isEvent) {
   // Status colors: red is overdue, orange is due soon (strongest today), violet is kept for Urgent priority
   if (diffDays === 0) return { text: "Due today", tone: "text-todo-700 bg-todo-100 font-semibold" };
   if (diffDays === 1) return { text: "Due tomorrow", tone: "text-todo-700 bg-todo-500/10" };
-  if (diffDays <= 7) return { text: `Due ${due.toLocaleDateString(undefined, { weekday: "short" })}`, tone: "text-todo-700 bg-todo-500/10" };
-  return { text: due.toLocaleDateString(undefined, { month: "short", day: "numeric" }), tone: "text-slate-500 bg-slate-100" };
+  if (diffDays <= 7) return { text: `Due ${formatDate(due, { weekday: "short" })}`, tone: "text-todo-700 bg-todo-500/10" };
+  return { text: formatDate(due, { month: "short", day: "numeric" }), tone: "text-slate-500 bg-slate-100" };
 }
 
 function CheckIcon({ className }) {
@@ -66,7 +70,9 @@ function diamondColor(course, project) {
 // A milestone's tasks in one card: the milestone heads it (click to edit), and each task is a slim
 // row with its checkbox and only the chips that differ from task to task. Category and project are
 // shared, so they're said once, by the card's accent and header.
-export function MilestoneCard({ milestone, tasks, course, project, onToggle, onDelete, onEdit, selectedId, mobile = false, leavesOnComplete }) {
+// On a phone, `courseMap` names the category of a task that isn't in the card's, and `hideCourse`
+// leaves the category out of the header when the screen is already showing only that one
+export function MilestoneCard({ milestone, tasks, course, project, onToggle, onDelete, onEdit, selectedId, mobile = false, leavesOnComplete, courseMap, hideCourse = false }) {
   const due = dueLabel(milestone, false);
   const progress = milestone.progress;
   const dueChip = milestone.completed
@@ -87,42 +93,54 @@ export function MilestoneCard({ milestone, tasks, course, project, onToggle, onD
     />
   );
 
-  // On a phone the header takes two lines (name and when; project and progress), and each task is a
-  // full-size phone row without its own stripe: big check target, swipe left to delete
+  // On a phone the header is a tinted band (its name, then when, project and progress) over its
+  // tasks, which are ordinary phone rows set in from it: big check target, swipe left to delete
   if (mobile) {
+    const tone = due?.text === "Overdue" ? "task-meta-danger" : due?.text.startsWith("Due") ? "task-meta-soon" : "";
+    const when = milestone.completed ? "Reached" : due?.text;
+    const counted = progress?.total > 0;
+    const label = [`Edit milestone ${milestone.title}`, project?.name, when, counted && `${progress.done} of ${progress.total} tasks done`].filter(Boolean).join(", ");
     return (
-      <li className="milestone-card-mobile" style={courseAccentStyle(course)}>
-        <button type="button" onClick={() => onEdit(milestone)} aria-label={`Edit milestone ${milestone.title}`} className="milestone-head-mobile">
-          <span className="mt-[5px] flex shrink-0">{diamond}</span>
+      <li className="milestone-card-mobile" style={{ "--card-color": getCourseColor(course) }} data-collapse>
+        <button type="button" onClick={() => onEdit(milestone)} aria-label={label} className="milestone-head-mobile">
+          <span className="milestone-mark-mobile">{diamond}</span>
           <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-2">
-              <span className="milestone-title-mobile min-w-0 flex-1 truncate">{milestone.title}</span>
-              {dueChip}
-            </span>
-            {(project || progressMeter) && (
-              <span className="mt-1 flex items-center gap-2">
-                {project && <span className="min-w-0 flex-1 truncate text-xs text-slate-500">▸ {project.name}</span>}
-                <span className="ml-auto shrink-0">{progressMeter}</span>
+            <span className="milestone-title-mobile">{milestone.title}</span>
+            {(when || project || counted || (course && !hideCourse)) && (
+              <span className="milestone-sub-mobile">
+                {when && <span className={`milestone-due-mobile ${milestone.completed ? "" : tone}`}>{when}</span>}
+                <span className="milestone-project-mobile">
+                  {project ? project.name : course && !hideCourse && <><i style={{ backgroundColor: course.color }} />{course.name}</>}
+                </span>
+                {counted && (
+                  <span className="milestone-progress-mobile">
+                    <span aria-hidden="true"><span style={{ width: `${(progress.done / progress.total) * 100}%` }} /></span>
+                    {progress.done} of {progress.total}
+                  </span>
+                )}
               </span>
             )}
           </span>
         </button>
-        <ul className="milestone-tasks-mobile">
-          {tasks.map((task) => (
-            <TodoItem
-              key={task.id}
-              mobile
-              compact
-              hideCourse
-              todo={task}
-              course={course}
-              leavesOnComplete={leavesOnComplete?.(task) ?? false}
-              onToggle={onToggle}
-              onDelete={onDelete}
-              onEdit={onEdit}
-              selected={task.id === selectedId}
-            />
-          ))}
+        <ul className="milestone-tasks-mobile mobile-list" aria-label={`Tasks in ${milestone.title}`}>
+          {tasks.map((task) => {
+            const own = task.courseId === course?.id;
+            return (
+              <TodoItem
+                key={task.id}
+                mobile
+                section="card"
+                hideCourse={own || !courseMap}
+                todo={task}
+                course={own ? course : courseMap?.[task.courseId]}
+                leavesOnComplete={leavesOnComplete?.(task) ?? false}
+                onToggle={onToggle}
+                onDelete={onDelete}
+                onEdit={onEdit}
+                selected={task.id === selectedId}
+              />
+            );
+          })}
         </ul>
       </li>
     );
@@ -220,8 +238,10 @@ function CompactTaskRow({ todo, onToggle, onDelete, onEdit, selected }) {
 // hideCourse: the list is already grouped by category (header + accent stripe), so the chip would say it a third time.
 // preview: drawn in the editor to show how the row will look, so it leaves out what only a list row
 // needs (its delete actions, and the ids the list uses to find and animate its rows)
-// compact (phone only): a row inside a milestone's card, which carries the stripe for all its rows
-export default function TodoItem({ todo, course, project, onToggle, onDelete, onEdit, selected, mobile = false, compact = false, leavesOnComplete = false, hideCourse = false, preview = false }) {
+// section (phone only): the date heading the row sits under, so the row doesn't say it again, or
+// "card" inside a milestone's card
+// milestone (phone only): named on a row that belongs to one but is listed outside its card
+export default function TodoItem({ todo, course, project, onToggle, onDelete, onEdit, selected, mobile = false, section, leavesOnComplete = false, hideCourse = false, preview = false, milestone }) {
   const isEvent = todo.type === "event";
   const isMilestone = todo.type === "milestone";
   const { enabled: canvasOn } = useContext(CanvasActionsContext);
@@ -236,16 +256,41 @@ export default function TodoItem({ todo, course, project, onToggle, onDelete, on
   const rowRef = useRef(null);
   const commitRef = useRef(null);
   const collapseRef = useRef(null);
-  const { surfaceRef, handlers: swipeHandlers, open: swipeOpen, remove } = useSwipeToDelete(rowRef, () => onDelete(todo.id, todo.occurrenceDate));
+  const { surfaceRef, handlers: swipeHandlers, open: swipeOpen, remove } = useSwipeToDelete(rowRef, deleteSwiped);
 
-  // If the row unmounts mid-animation (e.g. tab switch), still record the completion
-  useEffect(() => () => commitRef.current?.(), []);
+  // If the row unmounts mid-animation (e.g. tab switch), still record the completion or delete
+  useEffect(() => () => {
+    commitRef.current?.();
+    collapseRef.current?.();
+  }, []);
 
   // The row stayed mounted after completing (e.g. a repeating task moved to its next date): un-collapse it
   useEffect(() => {
-    collapseRef.current?.cancel();
+    collapseRef.current?.();
     collapseRef.current = null;
-  }, [todo]);
+  }, [todo.dueDate, todo.completed]);
+
+  // Runs `action` once, after folding the row away unless motion is reduced
+  function leaveThen(action) {
+    let committed = false;
+    const commit = () => {
+      if (committed) return;
+      committed = true;
+      commitRef.current = null;
+      action();
+    };
+    commitRef.current = commit;
+    return () => {
+      if (!committed) collapseRef.current = collapseRow(rowRef.current, commit);
+    };
+  }
+
+  // Swiped all the way off, or Delete tapped: close the gap before the row is gone
+  function deleteSwiped() {
+    const commit = () => onDelete(todo.id, todo.occurrenceDate);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return commit();
+    leaveThen(commit)();
+  }
 
   // Mobile: show the check and strike-through first, then collapse the row before it
   // leaves the list, so the tap's result is visible before the task disappears.
@@ -254,38 +299,28 @@ export default function TodoItem({ todo, course, project, onToggle, onDelete, on
     if (completing) return;
     navigator.vibrate?.(10);
     setCompleting(true);
-    let committed = false;
-    const commit = () => {
-      if (committed) return;
-      committed = true;
-      commitRef.current = null;
+    const finish = () => {
       setCompleting(false);
       onToggle(todo.id, todo.occurrenceDate);
     };
-    commitRef.current = commit;
+    const fold = leaveThen(finish);
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!leavesOnComplete || reduceMotion) {
-      setTimeout(commit, reduceMotion ? 150 : 350);
+      setTimeout(() => commitRef.current?.(), reduceMotion ? 150 : 350);
       return;
     }
-    setTimeout(() => {
-      const row = rowRef.current;
-      if (!row?.animate) return commit();
-      const style = getComputedStyle(row);
-      const animation = row.animate(
-        [
-          { height: `${row.offsetHeight}px`, opacity: 1, marginBottom: style.marginBottom },
-          { height: "0px", opacity: 0, marginBottom: "0px" },
-        ],
-        { duration: 260, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" },
-      );
-      collapseRef.current = animation;
-      animation.onfinish = commit;
-    }, 320);
+    setTimeout(fold, 320);
   }
 
   // Milestones complete themselves once their tasks are done, so they get a status mark instead of a checkbox
-  const toggleButton = isMilestone ? (
+  const toggleButton = mobile && isEvent ? (
+    <span className="task-toggle-mobile flex shrink-0 items-center justify-center">
+      <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke={getCourseColor(course)} strokeWidth="1.7" strokeLinecap="round" className="h-5 w-5">
+        <rect x="3" y="4.5" width="14" height="12.5" rx="3" />
+        <path d="M3 8.5h14M7 3v3M13 3v3" />
+      </svg>
+    </span>
+  ) : isMilestone ? (
     <span
       title={todo.completed ? "Milestone reached" : "Reached automatically when its tasks are done"}
       className={`flex shrink-0 items-center justify-center ${mobile ? "task-toggle-mobile" : `${toggleOffset} h-5 w-5`}`}
@@ -307,7 +342,7 @@ export default function TodoItem({ todo, course, project, onToggle, onDelete, on
           ? "border-urgent-500 hover:border-urgent-600"
           : "border-slate-300 hover:border-todo-500"
       }`}
-      aria-label="Toggle complete"
+      aria-label={mobile ? `Toggle ${todo.title} complete` : "Toggle complete"}
     >
       {done && (
         <svg viewBox="0 0 20 20" fill="currentColor" className={mobile ? "h-3.5 w-3.5" : "h-3 w-3"}>
@@ -318,8 +353,8 @@ export default function TodoItem({ todo, course, project, onToggle, onDelete, on
   );
 
   const details = (
-    <button onClick={() => onEdit(todo)} className={`min-w-0 flex-1 text-left ${mobile ? "" : "row-press"}`}>
-      <p className={`${mobile ? "task-title-mobile" : "text-sm"} font-medium transition-colors ${done ? "text-slate-400 line-through" : "text-slate-800"}`}>
+    <button onClick={() => onEdit(todo)} className="min-w-0 flex-1 text-left row-press">
+      <p className={`text-sm font-medium transition-colors ${done ? "text-slate-400 line-through" : "text-slate-800"}`}>
         {todo.title}
         {todo.description && (
           <svg viewBox="0 0 20 20" fill="currentColor" className="ml-1.5 inline-block h-3 w-3 -translate-y-px text-slate-300">
@@ -396,17 +431,36 @@ export default function TodoItem({ todo, course, project, onToggle, onDelete, on
   );
 
   if (mobile) {
+    // Links and Canvas's chips sit under the row's button rather than inside it, each tappable
+    const hasLinks = links.length > 0 || (canvasOn && Boolean(todo.canvas));
+    const meta = <MobileRowDetails todo={todo} course={course} project={project} section={section} due={due} time={timeRange} hideCourse={hideCourse} milestone={milestone} />;
     return (
-      <li ref={rowRef} data-task-id={preview ? undefined : todo.id} className="task-swipe-row">
+      <li ref={rowRef} data-row data-task-id={preview ? undefined : todo.id} className="task-swipe-row">
         {!preview && <button type="button" onClick={remove} tabIndex={swipeOpen ? 0 : -1} className="task-swipe-delete" aria-label={`Delete ${todo.title}`}>Delete</button>}
         <div
           ref={surfaceRef}
           {...(preview ? {} : swipeHandlers)}
-          className={`task-row-mobile flex items-start gap-3 ${compact ? "" : "border-l-4"} ${selected ? "ring-2 ring-[var(--tint)]/30" : ""}`}
-          style={compact ? undefined : courseAccentStyle(course)}
+          className={`task-row-mobile ${selected ? "is-selected" : ""}`}
         >
           {toggleButton}
-          {details}
+          <div className="task-main">
+            <button type="button" onClick={() => onEdit(todo)} className="task-body">
+              <span className={`task-title-mobile ${done ? "task-title-done" : ""}`}>{todo.title}</span>
+              {meta}
+            </button>
+            {hasLinks && (
+              <div className="task-links">
+                <CanvasDueFlag todo={todo} />
+                {links.map((link) => (
+                  <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" className="bg-link-100 text-link-700">
+                    <span className="truncate">{link.label}</span>
+                    <ExternalLinkIcon className="h-3 w-3 shrink-0" />
+                  </a>
+                ))}
+                <CanvasSourceChips todo={todo} />
+              </div>
+            )}
+          </div>
         </div>
       </li>
     );

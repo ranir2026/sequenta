@@ -3,6 +3,12 @@ import { createRoot } from 'react-dom/client'
 // Public Sans, served with the app. Only the alphabets a page uses are downloaded.
 import '@fontsource-variable/public-sans/wght.css'
 import './index.css'
+// The phone layout's rules, after the shared ones they build on
+import './mobile.css'
+import './mobile-tasks.css'
+import './mobile-sheets.css'
+import './mobile-calendar.css'
+import './mobile-profile.css'
 import App from './App.jsx'
 import HomeScreenGate from './HomeScreenGate.jsx'
 

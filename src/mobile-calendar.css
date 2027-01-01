@@ -1,0 +1,119 @@
+/* The calendar on a phone. The desktop calendar draws inside .mobile-calendar-shell too, so the rules
+   outside the media queries apply there, and the min-width block puts the desktop card back. */
+.mobile-calendar-content { display: flex; flex-direction: column; height: 100dvh; min-height: 0; padding: 0 16px calc(84px + env(safe-area-inset-bottom)); }
+.mobile-calendar-section { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.mobile-calendar-content .mobile-calendar-shell { flex: 1; height: auto; margin: 0 -16px; }
+.mobile-calendar-shell { width: calc(100% + 32px); margin: -22px -16px 0; min-height: 0; border: 0; border-radius: 0; padding: 10px 16px 12px; box-shadow: none; }
+.mobile-calendar-shell .min-h-0 { min-height: 0; height: auto; }
+.mobile-calendar-shell .mobile-month-grid { height: 100%; }
+.mobile-calendar-shell .mobile-month-row { height: auto; flex: 1 1 0%; min-height: 56px; }
+.mobile-calendar-shell .mobile-month-day { height: auto; }
+.mobile-calendar-shell .grid.grid-cols-7 { gap: 2px; }
+.mobile-calendar-shell .grid.grid-cols-7 > * { min-width: 0; }
+.mobile-calendar-shell .grid.grid-cols-7 .rounded-lg { border-radius: 7px; padding: 3px; }
+.mobile-calendar-shell .grid.grid-cols-7 .text-\[11px\] { font-size: 10px; }
+.mobile-calendar-shell .grid.grid-cols-7 .text-xs { font-size: 11px; }
+.mobile-calendar-shell .month-quick-add { display: none; }
+
+@media (min-width: 768px) {
+  /* The calendar shares its component with mobile, but desktop needs the
+     flex-sized grid rather than the compact, fixed-height mobile rows. */
+  .mobile-calendar-shell .min-h-0 { height: 100%; }
+  .mobile-calendar-shell .mobile-month-grid { height: 100%; }
+  .mobile-calendar-shell .mobile-month-row { height: auto; flex: 1 1 0%; }
+  .mobile-calendar-shell .mobile-month-day { height: auto; }
+  .mobile-calendar-shell .month-quick-add { display: block; }
+  /* The mobile calendar is an edge-to-edge sheet pulled up under its floating header; on desktop it's
+     a card like the rest of the dashboard, sitting below the view switch */
+  .mobile-calendar-shell { width: auto; margin: 0; border: 1px solid var(--color-slate-200); border-radius: var(--radius-sheet); padding: 1rem; box-shadow: var(--shadow-sm); }
+}
+
+@media (max-width: 767px) {
+  /* One white surface from the gray header down to the bottom edge. What scrolls in it goes on under
+     the dock and ends clear of it. */
+  .mobile-calendar-content { padding: 0; background: #fff; }
+  .mobile-calendar-content .mobile-calendar-shell.calendar-phone { width: 100%; height: auto; margin: 0; padding: 0; background: #fff; }
+  .calendar-phone-body { display: flex; flex: 1 1 0%; flex-direction: column; min-height: 0; }
+  .calendar-phone-body > .calendar-page-enter, .calendar-phone-body > .calendar-zoom-in, .calendar-phone-body > .calendar-zoom-out { flex: 1 1 0%; min-height: 0; }
+  .calendar-phone-body > div > .calendar-time-scroll { height: 100%; }
+  .calendar-time-scroll { padding: 0 12px calc(var(--dock-bottom) + var(--dock-height) + 12px); overscroll-behavior: contain; }
+  .mobile-calendar-shell .text-caption { font-size: .75rem; }
+  /* Hour labels stay 10px: "12 PM" at 12px doesn't fit the gutter the columns leave it */
+
+  /* The header: the title and three buttons on one line, the views under them */
+  .mobile-calendar-section .mobile-header { --header-large: 3.75rem; }
+  .mobile-calendar-section .mobile-header .mobile-title { top: calc((var(--header-large) - 2.0625rem) / 2); max-width: calc(100% - 172px); font-size: 1.5rem; }
+  .mobile-calendar-section .mobile-header-trailing { top: calc((var(--header-large) - 44px) / 2); right: 8px; }
+  .calendar-nav { display: flex; }
+  .calendar-nav button { display: grid; min-width: 44px; height: 44px; place-items: center; border-radius: 999px; padding: 0 4px; color: var(--tint); font-size: .9375rem; font-weight: 600; transition: background-color 120ms ease; }
+  .calendar-nav button:active { background: rgba(118, 118, 128, .16); }
+  .calendar-nav button:disabled { background: transparent; color: #94a3b8; }
+  .mobile-calendar-section .mobile-header-extra { padding: 0 16px 8px; }
+  .calendar-modes { background: rgba(118, 118, 128, .12); }
+  .calendar-modes .segmented-option { min-height: 44px; font-size: .8125rem; }
+  /* Darker than on a computer: this track is grayer, and the labels have to read on it */
+  .calendar-modes .segmented-option[aria-checked="false"] { color: #475569; }
+
+  /* Month: the grid keeps its height and only the day's list scrolls */
+  .phone-month { --day-row: 3rem; display: flex; flex: 1 1 0%; flex-direction: column; min-height: 0; }
+  .phone-weekdays { display: grid; flex: none; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 6px 6px 2px; color: #63748e; font-size: .75rem; font-weight: 600; text-align: center; }
+  .phone-month-pager { position: relative; flex: none; height: calc(var(--weeks) * var(--day-row)); overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .phone-month-track { position: relative; height: 100%; }
+  .phone-month-grid { position: absolute; inset: 0 0 auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: var(--day-row); padding: 0 6px; }
+  .phone-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; border: 0; border-radius: var(--mobile-radius-control); background: transparent; color: var(--mobile-ink); transition: background-color 120ms ease; }
+  .phone-day:active { background: rgba(15, 23, 42, .06); }
+  .phone-day[aria-pressed="true"] { background: var(--tint-soft); box-shadow: inset 0 0 0 2px var(--tint); }
+  .phone-day:focus-visible { outline: 2px solid var(--tint); outline-offset: -2px; }
+  .phone-day-number { display: grid; width: 1.75rem; height: 1.75rem; place-items: center; border-radius: 999px; font-size: 1rem; font-variant-numeric: tabular-nums; }
+  .phone-day.is-today .phone-day-number { background: var(--tint); color: #fff; font-weight: 700; }
+  .phone-dots { display: flex; gap: 3px; height: 5px; }
+  .phone-dots i { width: 5px; height: 5px; border-radius: 50%; }
+  .phone-dots i.is-done { opacity: .35; }
+
+  .phone-day-list { display: flex; flex: 1 1 0%; flex-direction: column; min-height: 0; border-top: 1px solid #e2e8f0; }
+  .phone-day-list h2 { flex: none; margin: 0; padding: 10px 16px 4px; font-size: .9375rem; font-weight: 700; letter-spacing: -.01em; }
+  .phone-day-scroll { flex: 1 1 0%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(var(--dock-bottom) + var(--dock-height) + 12px); }
+  .phone-day-scroll li + li { border-top: 1px solid #eef1f5; }
+  .phone-day-row { display: flex; gap: 10px; align-items: flex-start; width: 100%; min-height: 48px; padding: 8px 0; text-align: left; transition: background-color 120ms ease; }
+  .phone-day-row:active { background: rgba(15, 23, 42, .05); }
+  .phone-day-time { display: flex; flex: none; flex-direction: column; width: 4.5rem; color: #334155; font-size: .8125rem; font-weight: 600; line-height: 1.25rem; font-variant-numeric: tabular-nums; }
+  .phone-day-time small { color: #63748e; font-size: .75rem; font-weight: 500; line-height: 1rem; }
+  .phone-day-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+  .phone-day-title { display: flex; align-items: baseline; gap: 6px; font-size: .9375rem; font-weight: 500; line-height: 1.25rem; overflow-wrap: anywhere; }
+  .phone-diamond { width: 10px; height: 10px; flex: none; fill: currentColor; }
+  .phone-day-meta { display: flex; align-items: center; gap: 6px; min-width: 0; color: #63748e; font-size: .75rem; line-height: 1.125rem; }
+  .phone-day-meta i { width: 7px; height: 7px; flex: none; border-radius: 50%; }
+  .phone-day-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .phone-day-row.is-done .phone-day-title > span { color: #63748e; text-decoration: line-through; }
+  .phone-day-empty { padding: 16px 0; color: #63748e; font-size: .875rem; line-height: 1.35; text-align: center; }
+  .phone-day-empty p + p { margin-top: 8px; }
+  /* Prev/next arrives from the side being navigated toward. The fade runs on its own slower
+     curve: on the spring curve it finished in a few frames, which hid the change on the month
+     grid, where every page has the same hairline layout. */
+  .calendar-page-enter { animation: calendar-page-slide 380ms cubic-bezier(0.32, 0.72, 0, 1) both, calendar-page-fade 240ms ease-out both; }
+  /* View changes zoom: in grows out of the tapped day (or the top), out settles down from slightly larger */
+  .calendar-zoom-in { animation: calendar-zoom-in 360ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+  .calendar-zoom-out { animation: calendar-zoom-out 360ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+  /* The list under the month, on a change of day: a shorter version of the page's slide */
+  .phone-day-enter { animation: calendar-page-slide 260ms cubic-bezier(0.32, 0.72, 0, 1) both, calendar-page-fade 200ms ease-out both; }
+  .mobile-calendar-shell .w-14 { width: 2.15rem; }
+  .mobile-calendar-shell .w-14 > div { padding-right: .25rem; }
+}
+@keyframes calendar-page-slide { from { transform: translateX(var(--page-shift, 0px)); } to { transform: none; } }
+@keyframes calendar-page-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes calendar-zoom-in { from { opacity: 0; transform: scale(.9); } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes calendar-zoom-out { from { opacity: 0; transform: scale(1.06); } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .calendar-page-enter, .calendar-zoom-in, .calendar-zoom-out, .phone-day-enter { animation: modal-backdrop-in 150ms ease both; }
+}
+
+@media (max-width: 767px) and (max-height: 700px) {
+  .phone-month { --day-row: 2.75rem; }
+  .mobile-calendar-section .mobile-header { --header-large: 3.25rem; }
+  .phone-day-list h2 { padding-top: 8px; }
+}
+
+/* "Dec 27–Jan 2" has to fit beside the three buttons on the narrowest phones */
+@media (max-width: 359px) {
+  .mobile-calendar-section .mobile-header .mobile-title { font-size: 1.25rem; }
+}

@@ -1,4 +1,5 @@
 // Shared by the Canvas surfaces: what the chips can do, and how a school's feed is doing in words.
+import { formatDate } from "./dates";
 import { createContext } from "react";
 import { feedErrorMessage } from "./canvasClient";
 import { LINK_BROKEN_CODES } from "./canvasManage";
@@ -7,14 +8,14 @@ import { LINK_BROKEN_CODES } from "./canvasManage";
 export const CanvasActionsContext = createContext({ enabled: false, dismissDueMoved: () => {} });
 
 export function formatClock(date) {
-  return date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return formatDate(date, { hour: "numeric", minute: "2-digit" });
 }
 
 export function formatCheckedAt(iso, now = new Date()) {
   if (!iso) return null;
   const date = new Date(iso);
   const sameDay = date.toDateString() === now.toDateString();
-  return sameDay ? formatClock(date) : `${date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}, ${formatClock(date)}`;
+  return sameDay ? formatClock(date) : `${formatDate(date, { month: "short", day: "numeric" })}, ${formatClock(date)}`;
 }
 
 // One line on how a school's feed is doing, plus the specific reason when it isn't fine

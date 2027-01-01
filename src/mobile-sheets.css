@@ -1,0 +1,78 @@
+/* Sheets: the phone's add and edit sheets, and the dialogs shared with desktop that open as them */
+.mobile-sheet-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, .3); -webkit-backdrop-filter: blur(6px) saturate(140%); backdrop-filter: blur(6px) saturate(140%); touch-action: none; }
+/* A sideways swipe stays in the sheet rather than going back a page. The second shadow fills the strip a stretch past the top would otherwise open under the sheet */
+.mobile-add-sheet { max-height: min(92dvh, calc(var(--sheet-visible, 100dvh) - max(8px, env(safe-area-inset-top)))); overflow: hidden auto; overscroll-behavior: none; touch-action: pan-y pinch-zoom; border-radius: var(--mobile-radius-sheet) var(--mobile-radius-sheet) 0 0; background: #fff; padding: 0 16px calc(20px + var(--sheet-safe)); box-shadow: 0 -12px 40px rgba(15, 23, 42, .2), 0 60px 0 #fff; position: fixed; right: 0; bottom: 0; left: 0; z-index: 61; outline: none; will-change: transform; --sheet-safe: env(safe-area-inset-bottom, 0px); }
+/* A keyboard covers the home indicator, so nothing needs to clear it */
+.mobile-add-sheet[data-lifted] { --sheet-safe: 0px; }
+/* The page behind holds still. On html only: on body it would turn body into a scroller of its own and
+   unstick the screen's header. */
+@media (max-width: 767px) {
+  html.sheet-open { overflow: hidden; overscroll-behavior: none; }
+}
+/* The handle and title stay put; content scrolling under them fades out at a soft edge */
+.mobile-sheet-head { position: sticky; top: 0; z-index: 31; margin: 0 -16px 8px; padding: 8px 16px 0; background: #fff; cursor: grab; }
+.mobile-sheet-head::after { content: ""; position: absolute; top: 100%; right: 0; left: 0; height: 14px; background: linear-gradient(rgba(15, 23, 42, .08), rgba(15, 23, 42, 0)); opacity: 0; pointer-events: none; transition: opacity 150ms ease; }
+.mobile-add-sheet.is-scrolled .mobile-sheet-head::after { opacity: 1; }
+.mobile-sheet-handle { width: 42px; height: 5px; margin: 0 auto 6px; border-radius: 99px; background: #cbd5e1; }
+.mobile-sheet-titlebar { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; }
+.mobile-sheet-title { margin: 0; min-width: 0; color: var(--mobile-ink); font-size: 1.25rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+/* A 44px target drawn as a small gray circle, its edge in line with the fields below */
+.mobile-sheet-close { display: grid; flex: none; width: 44px; height: 44px; margin-right: -7px; place-items: center; border: 0; border-radius: 50%; background: radial-gradient(circle closest-side, #eef1f5 68%, transparent 70%); color: #475569; }
+.mobile-sheet-close:active { background: radial-gradient(circle closest-side, #dbe2ea 68%, transparent 70%); }
+/* Nothing on a phone sheet is smaller than 12px */
+.mobile-add-sheet .text-caption { font-size: .75rem; }
+@media (prefers-reduced-motion: reduce) {
+  .mobile-add-sheet, .mobile-sheet-backdrop { animation: modal-backdrop-in 150ms ease; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .mobile-sheet-backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+.mobile-sheet-field { display: block; width: 100%; min-height: 48px; border: 1px solid #dbe2ea; border-radius: var(--mobile-radius-control); background: #fff; padding: 12px 14px; color: #172033; font-size: 16px; outline: none; transition: border-color 150ms ease, box-shadow 150ms ease; }
+.mobile-sheet-field:focus { border-color: var(--tint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-course-500) 14%, transparent); }
+.mobile-sheet-primary { width: 100%; min-height: 50px; border: 0; border-radius: 999px; background: var(--tint); color: #fff; font-size: 16px; font-weight: 600; box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--color-course-600) 60%, transparent); transition: opacity 150ms ease; }
+.mobile-sheet-primary:disabled { opacity: .4; box-shadow: none; }
+.mobile-sheet-secondary { width: 100%; min-height: 50px; border: 0; border-radius: 999px; background: #eef1f5; color: var(--mobile-ink); font-size: 16px; font-weight: 600; transition: background-color 150ms ease; }
+.mobile-sheet-secondary:active { background: #e2e8f0; }
+/* iOS centers a date or time field's value; the sheet's other fields read from the left */
+.mobile-sheet-field::-webkit-date-and-time-value { text-align: left; }
+/* Two date fields share a row, and on the narrowest phones a full date needs the room to clear the icon */
+@media (max-width: 359px) {
+  .mobile-add-sheet input.mobile-sheet-field[type="date"] { padding-right: 6px; padding-left: 8px; }
+  .mobile-add-sheet input.mobile-sheet-field[type="date"]::-webkit-calendar-picker-indicator { margin: 0; padding: 0; }
+}
+/* A sheet with its actions pinned to the bottom edge: the form scrolls under a translucent bar */
+.mobile-add-sheet.has-footer { padding-bottom: 0; }
+.mobile-sheet-footer { position: sticky; bottom: 0; z-index: 30; margin: 20px -16px 0; padding: 12px 16px calc(12px + var(--sheet-safe)); background: rgb(255 255 255 / .86); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); box-shadow: 0 -1px 0 rgb(15 23 42 / .06); }
+@media (prefers-reduced-transparency: reduce) {
+  .mobile-sheet-footer { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* Sheet fields share the app tint for focus, instead of the desktop quick-add's orange */
+.mobile-add-sheet input:focus, .mobile-add-sheet textarea:focus, .mobile-add-sheet select:focus {
+  border-color: var(--tint, var(--color-course-600));
+  box-shadow: 0 0 0 3px var(--tint-soft, color-mix(in srgb, var(--color-course-600) 10%, transparent));
+}
+
+/* The add sheet: a row of buttons for date, time, category and urgent. A set one is tinted and carries
+   its own clear button; the real picker or select lies unseen over the value. */
+.mobile-choice { display: flex; min-width: 0; max-width: 100%; min-height: 44px; align-items: stretch; border-radius: var(--mobile-radius-control); background: #eef1f5; color: #475569; font-size: .9375rem; font-weight: 600; }
+.mobile-choice.is-set { background: var(--tint-soft); color: var(--color-course-700); }
+.mobile-choice-value { position: relative; display: flex; min-width: 44px; align-items: center; justify-content: center; gap: 7px; padding: 0 14px; border-radius: inherit; }
+.mobile-choice-value:has(+ .mobile-choice-clear) { padding-right: 2px; }
+.mobile-choice-value input, .mobile-choice-value select { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; opacity: 0; appearance: none; cursor: pointer; }
+.mobile-choice-value:has(:focus-visible), .mobile-choice-clear:focus-visible, .mobile-pill:focus-visible, .mobile-quick-date:focus-visible { outline: 2px solid var(--tint); outline-offset: 1px; }
+.mobile-choice-value:active, .mobile-choice-clear:active, .mobile-pill:active, .mobile-quick-date:active, .mobile-suggestions button:active { filter: brightness(.93); }
+.mobile-choice-clear { display: grid; flex: none; width: 44px; place-items: center; border: 0; border-radius: inherit; background: transparent; color: inherit; }
+.mobile-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.mobile-pill { display: flex; min-height: 44px; align-items: center; gap: 6px; border: 0; border-radius: var(--mobile-radius-control); background: #eef1f5; padding: 0 14px; color: #475569; font-size: .9375rem; font-weight: 600; }
+.mobile-pill.is-urgent { background: var(--color-urgent-100); color: var(--color-urgent-700); }
+.mobile-quick-date { flex: 1; min-height: 44px; border: 1px solid #dbe2ea; border-radius: var(--mobile-radius-control); background: #fff; color: #475569; font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+.mobile-quick-date[aria-pressed="true"] { border-color: var(--tint); background: var(--tint-soft); color: var(--color-course-700); }
+/* One row that scrolls sideways, so the matches stay above the keyboard */
+.mobile-suggestions { display: flex; gap: 8px; margin: 8px -16px 0; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
+.mobile-suggestions button { display: flex; max-width: 70vw; min-height: 44px; align-items: center; gap: 8px; border: 0; border-radius: var(--mobile-radius-control); background: #eef1f5; padding: 0 14px; color: var(--mobile-ink); font-size: .9375rem; font-weight: 600; white-space: nowrap; }
+.mobile-suggestions li:first-child button { box-shadow: inset 0 0 0 1.5px var(--tint); }
+/* Orange is Add, with dark text so it reads (as on the desktop form's Add) */
+.mobile-add-submit { width: 100%; min-height: 50px; border: 0; border-radius: 999px; background: var(--color-todo-500); color: #111827; font-size: 1rem; font-weight: 700; }
+.mobile-add-submit:active { background: var(--color-todo-600); }
+.mobile-add-submit:disabled { background: #eef1f5; color: var(--color-slate-500); }

@@ -46,7 +46,7 @@ export default function FeatureGuide({ open, mobile = false, flags, keymap, onOp
                         <button
                           type="button"
                           onClick={() => onOpen(item.open)}
-                          className={mobile ? "min-h-8 shrink-0 rounded-full bg-course-500/10 px-3 text-subhead font-semibold text-course-700" : "-mr-2 rounded-full px-2 py-0.5 text-xs font-medium text-course-600 hover:bg-course-50 hover:text-course-700"}
+                          className={mobile ? "min-h-11 shrink-0 rounded-full bg-course-500/10 px-3 text-subhead font-semibold text-course-700" : "-mr-2 rounded-full px-2 py-0.5 text-xs font-medium text-course-600 hover:bg-course-50 hover:text-course-700"}
                           aria-label={`Open ${item.title}`}
                         >
                           Open

@@ -101,7 +101,19 @@ export default function PrivacyDialog({ open, mobile = false, email, canDelete, 
           </div>
         )}
 
-        <p className={`text-slate-500 ${mobile ? "text-subhead" : "text-xs"}`}>
+        {mobile ? (
+          // Each on its own line, so every link is easy to tap
+          <div className="text-subhead text-slate-500">
+            <p>The details, and how to reach us:</p>
+            {LEGAL_LINKS.map((link) => (
+              <a key={link.id} href={link.href} target="_blank" rel="noopener" aria-label={`${link.title} (opens in a new tab)`} className="flex min-h-11 items-center text-[0.875rem] font-medium text-course-600">
+                {link.title}
+              </a>
+            ))}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="flex min-h-11 items-center text-[0.875rem] font-medium break-all text-course-600">{SUPPORT_EMAIL}</a>
+          </div>
+        ) : (
+        <p className="text-xs text-slate-500">
           The details are in the{" "}
           {LEGAL_LINKS.map((link, index) => (
             <span key={link.id}>
@@ -113,6 +125,7 @@ export default function PrivacyDialog({ open, mobile = false, email, canDelete, 
           ))}
           . Questions: <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-course-600 underline-offset-2 hover:underline">{SUPPORT_EMAIL}</a>
         </p>
+        )}
       </div>
     </InfoDialog>
   );

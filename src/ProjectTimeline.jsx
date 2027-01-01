@@ -1,3 +1,4 @@
+import { formatDate } from "./dates";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import SegmentedControl from "./SegmentedControl";
@@ -54,7 +55,7 @@ function startOfWeekKey(key) {
 }
 
 function shortDate(key) {
-  return parseDateKey(key).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return formatDate(parseDateKey(key), { month: "short", day: "numeric" });
 }
 
 const earliest = (keys) => keys.reduce((min, key) => (key < min ? key : min));
@@ -654,7 +655,7 @@ export default function ProjectTimeline({ todos, courses, courseMap, toolbar, pl
     };
   }
 
-  const longDate = (key) => parseDateKey(key).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  const longDate = (key) => formatDate(parseDateKey(key), { weekday: "short", month: "short", day: "numeric" });
   const dayCount = (start, end) => `${daysBetween(start, end) + 1} ${daysBetween(start, end) === 0 ? "day" : "days"}`;
   function fromNow(key) {
     const days = daysBetween(todayKey, key);
@@ -711,7 +712,7 @@ export default function ProjectTimeline({ todos, courses, courseMap, toolbar, pl
   for (let i = 0; i < totalDays; i++) {
     const key = addDays(rangeStart, i);
     const monthKey = key.slice(0, 7);
-    if (months.at(-1)?.key !== monthKey) months.push({ key: monthKey, start: i, days: 0, label: parseDateKey(key).toLocaleDateString(undefined, { month: zoom === "weeks" ? "long" : "short", year: "numeric" }) });
+    if (months.at(-1)?.key !== monthKey) months.push({ key: monthKey, start: i, days: 0, label: formatDate(parseDateKey(key), { month: zoom === "weeks" ? "long" : "short", year: "numeric" }) });
     months.at(-1).days += 1;
   }
   const weekendShading = zoom === "weeks"

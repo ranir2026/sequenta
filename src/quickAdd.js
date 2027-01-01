@@ -1,3 +1,4 @@
+import { toDateKey } from "./dates";
 import { resolveTimeRange } from "./planner";
 
 const DOW = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -22,10 +23,6 @@ export const SUGGESTION_KEYWORDS = [
   { insert: "tk", hint: "marks it a task" },
   { insert: "ev", hint: "marks it an event" },
 ];
-
-function toDateKey(d) {
-  return d.toLocaleDateString("en-CA");
-}
 
 function combineTime(hStr, minStr, mer) {
   let h = parseInt(hStr, 10);

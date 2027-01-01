@@ -2,17 +2,18 @@
 // place on a computer and on a phone; a feature with no place on one of them isn't listed there.
 // `keys` is the shortcut (a keymap action) shown beside it, and `open` what its button opens.
 // `needs` names an availability flag (see `featureFlags` in App.jsx): a feature this account can't
-// use isn't listed, so nobody finds something that doesn't work for them.
+// use isn't listed, so nobody finds something that doesn't work for them. `phoneDetail` replaces
+// `detail` on a phone, where the thing works differently.
 const GROUPS = [
   {
     title: "Basics",
     items: [
       { id: "tasks", title: "Tasks and events", detail: "Tasks get checked off. Events are things at a set time, like a lecture, and show in the calendar.", where: { desktop: "Quick add, or Add manually on the left", mobile: "The + button" }, keys: "quickAdd", open: "quickAdd" },
-      { id: "words", title: "Quick-add words", detail: "Type fri, tmrw, 3pm, urgent, weekly or @Category, then tk for a task or ev for an event. Each word becomes a chip as you type.", where: { desktop: "Quick add", mobile: "The + button, Quick syntax" }, keys: "quickAdd" },
+      { id: "words", title: "Quick-add words", detail: "Type fri, tmrw, 3pm, urgent, weekly or @Category, then tk for a task or ev for an event. Each word becomes a chip as you type.", phoneDetail: "Type fri, tmrw, 3pm, urgent, weekly or @Category, and the buttons under the field fill in as you type. It's a task unless you add ev for an event.", where: { desktop: "Quick add", mobile: "The + button" }, keys: "quickAdd" },
       { id: "categories", title: "Categories", detail: "One per class or area, each with its own color. Archive one at the end of term to keep its tasks out of the way.", where: { desktop: "Categories, on the left", mobile: "Profile, Categories" }, open: "category" },
       { id: "repeats", title: "Repeats", detail: "Daily, weekly on chosen days, or monthly, with an optional end. Skip a single date without touching the rest.", where: { desktop: "Repeat, when adding or editing", mobile: "Repeat, when adding or editing" } },
       { id: "notes", title: "Notes and links", detail: "Add notes to anything. Links in a note become buttons on the task.", where: { desktop: "Notes, or [note] in quick add", mobile: "Notes, or [note] in quick add" } },
-      { id: "find", title: "Search and filters", detail: "Search titles and notes, and narrow the list by category, type, priority or due date.", where: { desktop: "Above the list", mobile: "Search, and the category pills" }, keys: "focusSearch" },
+      { id: "find", title: "Search and filters", detail: "Search titles and notes, and narrow the list by category, type, priority or due date.", phoneDetail: "Search titles and notes, narrow the list by category, type, priority or due date, and choose how it's grouped.", where: { desktop: "Above the list", mobile: "Search and List options, at the top of Tasks" }, keys: "focusSearch" },
       { id: "undo", title: "Undo", detail: "Completing, deleting or moving something shows Undo for a few seconds.", where: { desktop: "The bar at the bottom", mobile: "The bar at the bottom" } },
       { id: "swipe", title: "Swipe to delete", detail: "Swipe a task left to delete it.", where: { desktop: null, mobile: "Any task in the list" } },
     ],
@@ -24,7 +25,7 @@ const GROUPS = [
       { id: "dayPlanner", title: "Agenda", detail: "Drag tasks onto the hours of any day to plan when you'll do them.", where: { desktop: "Planner, Agenda", mobile: null }, keys: "openPlanner", open: "planner" },
       { id: "projects", title: "Projects and milestones", detail: "Lay out a big assignment over weeks: milestones with deadlines, and the tasks toward each. A milestone completes when its tasks do. Mark a project done to put it away under Completed. A deleted one waits in Recently deleted, at the bottom, for 30 days.", where: { desktop: "Planner, Timeline", mobile: null }, keys: "plannerSwitchTab", open: "projects" },
       { id: "calendar", title: "Calendar", detail: "Month, week and day views of everything with a date. Add straight onto a day in Month.", where: { desktop: "The calendar button above the list", mobile: "Calendar tab" }, keys: "toggleView", open: "calendar" },
-      { id: "stats", title: "Stats", detail: "What's due soon and overdue, and what you finished each day. Click a count to see those tasks.", where: { desktop: "Right column", mobile: "Profile, Overview" } },
+      { id: "stats", title: "Stats", detail: "What's due soon and overdue, and what you finished each day. Click a count to see those tasks.", phoneDetail: "What's due soon and overdue, and what you finished each day. Tap a count to see those tasks.", where: { desktop: "Right column", mobile: "Profile, Overview" } },
       { id: "links", title: "Quick links", detail: "The sites you open every day, one click away.", where: { desktop: "Right column", mobile: "Profile, Quick links" }, keys: "quickLink" },
     ],
   },
@@ -56,7 +57,7 @@ export function featureGuide(flags) {
       title: group.title,
       items: group.items
         .filter((item) => item.where[device])
-        .map((item) => ({ ...item, where: item.where[device], keys: flags.desktop ? item.keys : undefined, open: item.open })),
+        .map((item) => ({ ...item, detail: (!flags.desktop && item.phoneDetail) || item.detail, where: item.where[device], keys: flags.desktop ? item.keys : undefined, open: item.open })),
     }))
     .filter((group) => group.items.length > 0);
 }

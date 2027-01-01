@@ -1,3 +1,4 @@
+import { formatDate } from "./dates";
 import { useEffect, useRef, useState } from "react";
 import SegmentedControl from "./SegmentedControl";
 import TodoItem from "./TodoItem";
@@ -55,7 +56,7 @@ function DayView({ today }) {
     { title: "Gym", course: PERSONAL, start: 14 * 60 + 15, end: 15 * 60 },
   ];
   const top = (minutes) => ((minutes - DAY_START) / 60) * HOUR_PX;
-  const label = parseDateKey(today).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+  const label = formatDate(parseDateKey(today), { weekday: "long", month: "short", day: "numeric" });
   return (
     <div>
       <p className="text-sm font-semibold text-slate-900">Today <span className="ml-1 text-xs font-normal text-slate-500">{label}</span></p>
@@ -194,7 +195,7 @@ const toMinutes = (time) => {
   const [hours, minutes] = time.split(":").map(Number);
   return hours * 60 + minutes;
 };
-const shortDate = (key, options = {}) => parseDateKey(key).toLocaleDateString(undefined, { month: "short", day: "numeric", ...options });
+const shortDate = (key, options = {}) => formatDate(parseDateKey(key), { month: "short", day: "numeric", ...options });
 
 function CalendarView({ today }) {
   const weekday = parseDateKey(today).getDay();
@@ -220,7 +221,7 @@ function CalendarView({ today }) {
         <div className="w-9 shrink-0" />
         <div className="grid min-w-0 flex-1" style={columns}>
           {days.map((key) => (
-            <span key={key} className="min-w-0 truncate text-slate-500">{parseDateKey(key).toLocaleDateString(undefined, { weekday: "short", day: "numeric" })}</span>
+            <span key={key} className="min-w-0 truncate text-slate-500">{formatDate(parseDateKey(key), { weekday: "short", day: "numeric" })}</span>
           ))}
         </div>
       </div>

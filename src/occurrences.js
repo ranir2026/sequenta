@@ -1,3 +1,5 @@
+import { toDateKey } from "./dates";
+
 export const REPEAT_OPTIONS = [
   { value: "none", label: "Doesn't repeat" },
   { value: "daily", label: "Repeats daily" },
@@ -6,10 +8,6 @@ export const REPEAT_OPTIONS = [
 ];
 
 const DOW = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-
-function toDateKey(d) {
-  return d.toLocaleDateString("en-CA");
-}
 
 // Parses a "YYYY-MM-DD" string as a local date (avoids the day-shift that
 // `new Date("YYYY-MM-DD")` causes by parsing it as UTC).
@@ -43,17 +41,24 @@ export function isDueSoon(todo, now = new Date()) {
   return hoursUntil >= 0 && hoursUntil <= 48;
 }
 
-function matchesRepeat(item, due, cursor) {
-  if (item.skipDates?.includes(toDateKey(cursor))) return false;
+// Which repeat of a series a day falls in, counting from 0. Days for daily, weeks for weekly and
+// months otherwise, so it never goes down as the days go on.
+function repeatIndex(item, due, cursor) {
+  // Both are local midnights, so rounding counts calendar days even across a 23- or 25-hour day
+  const dayDifference = Math.round((cursor - due) / 86400000);
+  if (item.repeat === "daily") return dayDifference;
+  if (item.repeat === "weekly") return Math.floor(dayDifference / 7);
+  return (cursor.getFullYear() - due.getFullYear()) * 12 + cursor.getMonth() - due.getMonth();
+}
+
+// `key` is the cursor's date key, and `until` the parsed repeatUntil, both worked out once by the caller
+function matchesRepeat(item, due, cursor, key, until) {
+  if (item.skipDates?.includes(key)) return false;
   if (item.repeat !== "none") {
     if (cursor < due) return false;
-    if (item.repeatUntil && cursor > parseDateKey(item.repeatUntil)) return false;
+    if (until && cursor > until) return false;
 
-    // Both are local midnights, so rounding counts calendar days even across a 23- or 25-hour day
-    const dayDifference = Math.round((cursor - due) / 86400000);
-    const monthDifference = (cursor.getFullYear() - due.getFullYear()) * 12 + cursor.getMonth() - due.getMonth();
-    const occurrenceIndex = item.repeat === "daily" ? dayDifference : item.repeat === "weekly" ? Math.floor(dayDifference / 7) : monthDifference;
-    if (item.repeatCount && occurrenceIndex >= Number(item.repeatCount)) return false;
+    if (item.repeatCount && repeatIndex(item, due, cursor) >= Number(item.repeatCount)) return false;
 
     if (item.repeat === "daily") return true;
     if (item.repeat === "weekly") {
@@ -68,32 +73,64 @@ function matchesRepeat(item, due, cursor) {
     const end = parseDateKey(item.endDate);
     return cursor >= due && cursor <= end;
   }
-  return toDateKey(cursor) === toDateKey(due);
+  return key === toDateKey(due);
+}
+
+// The index of the first of `days` (in order) that isn't before `date`
+function firstDayFrom(days, date) {
+  let low = 0;
+  let high = days.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (days[middle].date < date) low = middle + 1;
+    else high = middle;
+  }
+  return low;
 }
 
 // Expands items (tasks/events) into per-day occurrences within [startDate, endDate] (inclusive),
 // accounting for recurrence. Returns a map of dateKey -> items (with an `occurrenceDate` field).
+// An item that doesn't repeat goes straight to its day or days, and only a repeating one is tried
+// against the days from its start on: a calendar asks this of every item on every tap.
 export function expandRange(items, startDate, endDate) {
-  const map = {};
   const cursor = new Date(startDate);
   cursor.setHours(0, 0, 0, 0);
   const end = new Date(endDate);
   end.setHours(0, 0, 0, 0);
 
+  const days = [];
+  const indexByKey = new Map();
   while (cursor <= end) {
     const key = toDateKey(cursor);
-    for (const item of items) {
-      if (!item.dueDate) continue;
-      const due = parseDateKey(item.dueDate);
-      if (matchesRepeat(item, due, cursor)) {
-        const occurrence = { ...item, occurrenceDate: key };
-        if (isRepeating(item)) occurrence.completed = isOccurrenceCompleted(item, key);
-        (map[key] ??= []).push(occurrence);
-      }
-    }
+    indexByKey.set(key, days.length);
+    days.push({ key, date: new Date(cursor), items: null });
     cursor.setDate(cursor.getDate() + 1);
   }
+  if (!days.length) return {};
 
+  for (const item of items) {
+    if (!item.dueDate) continue;
+    const due = parseDateKey(item.dueDate);
+    const repeats = item.repeat !== "none";
+    const spans = !repeats && item.type === "event" && item.endDate;
+    // One day that doesn't repeat is looked up rather than searched for
+    let index = repeats || spans ? firstDayFrom(days, due) : indexByKey.get(toDateKey(due)) ?? days.length;
+    const until = repeats && item.repeatUntil ? parseDateKey(item.repeatUntil) : null;
+    const last = spans ? parseDateKey(item.endDate) : until;
+    for (; index < days.length; index++) {
+      const day = days[index];
+      if (last && day.date > last) break;
+      if (matchesRepeat(item, due, day.date, day.key, until)) {
+        const occurrence = { ...item, occurrenceDate: day.key };
+        if (isRepeating(item)) occurrence.completed = isOccurrenceCompleted(item, day.key);
+        (day.items ??= []).push(occurrence);
+      }
+      if (!repeats && !spans) break;
+    }
+  }
+
+  const map = {};
+  for (const day of days) if (day.items) map[day.key] = day.items;
   return map;
 }
 
@@ -130,7 +167,10 @@ export function currentOccurrence(item) {
   const until = item.repeatUntil ? parseDateKey(item.repeatUntil) : null;
   for (let i = 0; i < MAX_LOOKAHEAD_DAYS; i++) {
     if (until && cursor > until) return null;
-    if (matchesRepeat(item, due, cursor)) return toDateKey(cursor);
+    // A series that has used up its count has no later day to find
+    if (item.repeat !== "none" && item.repeatCount && cursor >= due && repeatIndex(item, due, cursor) >= Number(item.repeatCount)) return null;
+    const key = toDateKey(cursor);
+    if (matchesRepeat(item, due, cursor, key, until)) return key;
     cursor.setDate(cursor.getDate() + 1);
   }
   return null;

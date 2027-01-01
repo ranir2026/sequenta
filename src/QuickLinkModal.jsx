@@ -26,8 +26,8 @@ export default function QuickLinkModal({ open, onAdd, onClose }) {
       <BottomSheet open={open} onClose={onClose} label="Add quick link" title="Save a website">
         {() => (
           <form onSubmit={submit} className="space-y-3">
-            <input autoFocus value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Link name" className="mobile-sheet-field" />
-            <input type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com" enterKeyHint="done" className="mobile-sheet-field" />
+            <input autoFocus value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Link name" aria-label="Link name" className="mobile-sheet-field" />
+            <input type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com" aria-label="Web address" enterKeyHint="done" className="mobile-sheet-field" />
             <button type="submit" disabled={!label.trim() || !url.trim()} className="mobile-sheet-primary">Add link</button>
           </form>
         )}
